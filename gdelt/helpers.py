@@ -6,6 +6,7 @@
 # Email: valinvescap@gmail.com
 
 import datetime
+import json
 import os
 ##############################
 # Standard Library Imports
@@ -16,7 +17,6 @@ import re
 # Third party Library Imports
 ##############################
 
-import numpy as np
 import pandas as pd
 from dateutil.parser import parse
 
@@ -25,55 +25,53 @@ from dateutil.parser import parse
 ##############################
 
 this_dir, this_filename = os.path.split(__file__)
-BASE_DIR = os.path.dirname(this_dir)
+# the package folder; schema and CAMEO files live in BASE_DIR/data
+BASE_DIR = this_dir
+DATA_DIR = os.path.join(BASE_DIR, 'data')
+
+
+def _load_codes():
+    """CAMEO codes with their descriptions and Goldstein scores."""
+    with open(os.path.join(DATA_DIR, 'cameoCodes.json'),
+              encoding='utf-8') as fh:
+        frame = pd.DataFrame(json.load(fh))
+    frame['cameoCode'] = frame['cameoCode'].astype(str)
+    frame['GoldsteinScale'] = frame['GoldsteinScale'].astype(float)
+    return frame.set_index('cameoCode', drop=False)
+
+
+def _load_columns(filename):
+    """Column names for a GDELT table, from the bundled schema file."""
+    return pd.read_csv(os.path.join(DATA_DIR, filename))['name'] \
+        .values.tolist()
 
 def _cameos(x, codes):
     try:
         return codes['Description'][x]
-    except:
+    except (KeyError, TypeError):
         return "No Description returned for CAMEO code {0}".format(x)
 
 
-def _shaper(row):
+def _cameo_descriptions(event_codes, codes):
+    """Look up the description of every CAMEO code in one pass.
+
+    Same answers as calling ``_cameos`` on each row, without the Python loop.
     """
-    Parallel function to create shapely points
-    from latitude/longitude pair in dataframe
-
-    Parameters
-    ----------
-    row : pandas or dask dataframe row
-        Row containing latitude and longitude variables and data
-
-    Returns
-    -------
-    shapely point
-        Shapely spatial object for geoprocessing in Python.
-    """
-    try:
-        from shapely.geometry import Point
-    except:
-        raise ImportError('You need to install shapely to use this feature.')
-
-    try:
-        import fiona
-    except:
-        raise ImportError('You need to install fiona to use this feature.')
-    try:
-        import geopandas
-    except:
-        raise ImportError('You need to install geopandas to use this feature.')
-    try:
-        geometry = Point(row['ActionGeo_Long'], row['ActionGeo_Lat'])
-    except:
-        geometry = Point(row['actiongeolong'], row['actiongeolat'])
-    return geometry
+    lookup = codes['Description']
+    described = event_codes.map(lookup)
+    missing = described.isnull()
+    if missing.any():
+        described = described.astype(object)
+        described[missing] = event_codes[missing].map(
+            "No Description returned for CAMEO code {0}".format)
+    return described
 
 
 def _rooturl(row):
     """Finds the root url of a news article"""
     s = row['SOURCEURL']
-    r = re.compile('(?<=http://)([A-Za-z0-9\.-]+)(?=/)')
-    r2 = re.compile('(?<=https://)([A-Za-z0-9\.-]+)(?=/)')
+    r = re.compile(r'(?<=http://)([A-Za-z0-9.-]+)(?=/)')
+    r2 = re.compile(r'(?<=https://)([A-Za-z0-9.-]+)(?=/)')
 
     if r.search(s):
         return r.search(s).group()
@@ -125,10 +123,7 @@ def _tableinfo(table='cameo',version=2):
             table,", ".join(valid)))
 
     if table == 'cameo':
-        tabs = pd.read_json(
-            os.path.join(BASE_DIR, 'data', 'cameoCodes.json'),
-            dtype={'cameoCode': 'str', "GoldsteinScale": np.float64})
-        tabs.set_index('cameoCode', drop=False, inplace=True)
+        tabs = _load_codes()
     elif table == 'events' and float(version) == 1.0:
         tabs = pd.read_csv(os.path.join(BASE_DIR, 'data', 'events1.csv'))
 

@@ -61,3 +61,35 @@
 
 2023 -10-29
   Fixing the missing CHANGES file that causes error on pip install.
+
+2026-12-20  0.2.0
+  Fixed: the CAMEO description table now matches GDELT's official lookup files.
+    36 codes were missing, 6 were not real, and 57 labels were wrong (many
+    shifted by one row), so some events carried the wrong CAMEOCodeDescription.
+    Rebuilt by utils/build_cameo.py from the official files; guarded by a test.
+  Fixed: "today" and the latest 15 minute file are worked out in UTC, because
+    GDELT names files in UTC. Before, a computer west of UTC silently missed the
+    newest hours of the current day, and one east of UTC asked for files that
+    did not exist yet.
+  Fixed: downloads retry timeouts, 429/5xx answers and cut-off files, with a
+    longer timeout than the old fixed 5 seconds. Real gaps (404) are reported
+    separately in gd.missing; failures in gd.failed. New Search arguments:
+    errors='warn'|'raise' and retries=3. (Related to issue #79.)
+  Fixed: proxies were ignored when downloading the gkg and mentions tables.
+  Fixed: queryTime was frozen at import time; it is now set on each Search.
+  Fixed: the cores setting is used; downloads run in threads, so a day of events
+    is about 4 to 5 times faster. Output values are unchanged.
+  Changed: data files ship inside the package (gdelt/data). Installed copies no
+    longer download column lists and CAMEO codes from GitHub on import, so
+    importing works offline.
+  Changed: file urls use https; geopandas output uses crs EPSG:4326; point
+    geometry is built in one vectorized call; output='r' writes with
+    pandas.to_feather (needs pyarrow).
+  Changed: Python 3.9 or newer; pandas 1.3 or newer. Python 2 and 3.4 to 3.8
+    support is gone.
+  Removed: Travis and AppVeyor files, built docs, conda tarballs, the old
+    requirements files, setup.cfg, the unused extractors module and the
+    network-fetching header module.
+  Added: a test suite that runs offline against a fake GDELT server, a packaging
+    test, and a weekly canary against the real servers (see README).
+

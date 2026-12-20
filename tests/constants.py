@@ -1,1 +1,1 @@
-BASEURL = 'http://data.gdeltproject.org/'
+BASEURL = 'https://data.gdeltproject.org/'

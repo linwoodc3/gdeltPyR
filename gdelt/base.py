@@ -11,78 +11,33 @@
 ##################################
 
 import datetime
-import json
-import multiprocessing.pool
-import os
 import re
-from functools import partial
-from multiprocessing import Pool, cpu_count
-import concurrent
+import warnings
+from multiprocessing import cpu_count
 
 ##################################
 # Third party imports
 ##################################
 
-import numpy as np
 import pandas as pd
-import requests
 
 ##################################
 # Local imports
 ##################################
-from gdelt.dateFuncs import (_dateRanger, _gdeltRangeString)
-from gdelt.getHeaders import _events1Heads, _events2Heads, _mentionsHeads, \
-    _gkgHeads
-from gdelt.helpers import _cameos, _tableinfo
-from gdelt.inputChecks import (_date_input_check)
-from gdelt.parallel import _mp_worker
+from gdelt.dateFuncs import _dateRanger, _gdeltRangeString
+# BASE_DIR and DATA_DIR are re-exported: other code reads gdelt.base.BASE_DIR
+from gdelt.helpers import (BASE_DIR, DATA_DIR, _cameo_descriptions,  # noqa: F401
+                           _load_codes, _load_columns, _tableinfo)
+from gdelt.inputChecks import _date_input_check
+from gdelt.parallel import (DEFAULT_RETRIES, FAILED, MISSING,
+                            GdeltDownloadError, _fetch_many, _stamp)
 from gdelt.vectorizingFuncs import _urlBuilder, _geofilter
 
-
-##################################
-# Third party imports
-##################################
-
-
-class NoDaemonProcess(multiprocessing.Process):
-    # make 'daemon' attribute always return False
-    @property
-    def _get_daemon(self):  # pragma: no cover
-        return False
-
-    def _set_daemon(self, value):  # pragma: no cover
-        pass
-
-    daemon = property(_get_daemon, _set_daemon)
-
-
-# We sub-class multiprocessing.pool.Pool instead of multiprocessing.Pool
-# because the latter is only a wrapper function, not a proper class.
-class NoDaemonProcessPool(multiprocessing.pool.Pool):
-    Process = NoDaemonProcess
-
-
 ##############################################
-#  Admin to load local files
+#  Files that ship inside the package
 ##############################################
 
-
-this_dir, this_filename = os.path.split(__file__)
-BASE_DIR = os.path.dirname(this_dir)
-
-UTIL_FILES_PATH = os.path.join(BASE_DIR, "gdeltPyR", "utils", "schema_csvs")
-
-try:
-
-    codes = pd.read_json(os.path.join(BASE_DIR, 'data', 'cameoCodes.json'),
-                         dtype=dict(cameoCode='str', GoldsteinScale=np.float64))
-    codes.set_index('cameoCode', drop=False, inplace=True)
-
-except:  # pragma: no cover
-    a = 'https://raw.githubusercontent.com/linwoodc3/gdeltPyR/master' \
-        '/utils/' \
-        'schema_csvs/cameoCodes.json'
-    codes = json.loads((requests.get(a).content.decode('utf-8')))
+codes = _load_codes()
 
 ##############################
 # Core GDELT class
@@ -200,8 +155,10 @@ class gdelt(object):
                coverage=False,
                translation=False,
                output=None,
-               queryTime=datetime.datetime.now().strftime('%m-%d-%Y %H:%M:%S'),
-               normcols=False
+               queryTime=None,
+               normcols=False,
+               errors='warn',
+               retries=DEFAULT_RETRIES
                ):
         """Core searcher method to set parameters for GDELT data searches
 
@@ -297,9 +254,22 @@ class gdelt(object):
             version 2 of GDELT. If translation is True, the translated set
             is downloaded, if set to False the english set is downloaded. 
 
-        queryTime : datetime object, system generated
+        queryTime : string, system generated
             This records the system time when gdeltPyR's query was executed,
-            which can be used for logging purposes.
+            which can be used for logging purposes. Set each time Search
+            runs unless you pass your own.
+
+        errors : {'warn', 'raise'}, default: 'warn'
+            What to do when files cannot be downloaded after retrying.
+            'warn' keeps the files that did download and warns about the
+            rest; 'raise' raises GdeltDownloadError instead. Either way,
+            ``gd.failed`` lists the (url, reason) pairs that failed and
+            ``gd.missing`` lists urls GDELT does not have (404), which are
+            real gaps in GDELT, not download problems.
+
+        retries : int, default: 3
+            How many times to retry a file that timed out, hit a server
+            error, or arrived cut off.
 
         output : string, {None,'df','gpd','shp','shapefile', 'json', 'geojson'
                 'r','geodataframe'}
@@ -375,315 +345,118 @@ class gdelt(object):
         """
 
         # check for valid table names; fail early
-        valid = ['events', 'gkg', 'vgkg', 'iatv', 'mentions']
+        valid = ['events', 'gkg', 'mentions']
         if table not in valid:
             raise ValueError('You entered "{}"; this is not a valid table name.'
                              ' Choose from "events", "mentions", or "gkg".'
                 .format(table))
+        if errors not in ('warn', 'raise'):
+            raise ValueError('errors must be "warn" or "raise", not '
+                             '"{}".'.format(errors))
 
         _date_input_check(date, self.version)
         self.coverage = coverage
         self.date = date
         version = self.version
-        baseUrl = self.baseUrl
-        self.queryTime = queryTime
+        self.queryTime = queryTime or \
+            datetime.datetime.now().strftime('%m-%d-%Y %H:%M:%S')
         self.table = table
         self.translation = translation
         self.datesString = _gdeltRangeString(_dateRanger(self.date),
                                             version=version,
                                             coverage=self.coverage)
 
-
-        #################################
-        # R dataframe check; fail early
-        #################################
+        # fail early on the optional feather output
         if output == 'r':  # pragma: no cover
             try:
-                import feather
-
+                import pyarrow  # noqa: F401
             except ImportError:
-                raise ImportError(('You need to install `feather` in order '
-                                   'to output data as an R dataframe. Keep '
-                                   'in mind the function will return a '
-                                   'pandas dataframe but write the R '
-                                   'dataframe to your current working '
-                                   'directory as a `.feather` file.  Install '
-                                   'by running\npip install feather\nor if '
-                                   'you have Anaconda (preferred)\nconda '
-                                   'install feather-format -c conda-forge\nTo '
-                                   'learn more about the library visit https:/'
-                                   '/github.com/wesm/feather'))
+                raise ImportError('Writing the R-readable feather file needs '
+                                  'pyarrow. Run: pip install pyarrow')
 
-        ##################################
-        # Partial Functions
-        #################################
-
-        v1RangerCoverage = partial(_gdeltRangeString, version=1,
-                                   coverage=True)
-        v2RangerCoverage = partial(_gdeltRangeString, version=2,
-                                   coverage=True)
-        v1RangerNoCoverage = partial(_gdeltRangeString, version=1,
-                                     coverage=False)
-        v2RangerNoCoverage = partial(_gdeltRangeString, version=2,
-                                     coverage=False)
-        urlsv1gkg = partial(_urlBuilder, version=1, table='gkg')
-        urlsv2mentions = partial(_urlBuilder, version=2, table='mentions', translation=self.translation)
-        urlsv2events = partial(_urlBuilder, version=2, table='events', translation=self.translation)
-        urlsv1events = partial(_urlBuilder, version=1, table='events')
-        urlsv2gkg = partial(_urlBuilder, version=2, table='gkg', translation=self.translation)
-
-        eventWork = partial(_mp_worker, table='events', proxies=self.proxies)
-        codeCams = partial(_cameos, codes=codes)
+        ver = int(version)
 
         #####################################
-        # GDELT Version 2.0 Headers
+        # Column names, from the bundled schema files
         #####################################
-
-        if int(self.version) == 2:
-            ###################################
-            # Download 2.0 Headers
-            ###################################
-
-            if self.table =='events':
-                try:
-                    self.events_columns = \
-                    pd.read_csv(os.path.join(BASE_DIR, "data", 'events2.csv'))[
-                        'name'].values.tolist()
-
-                except:  # pragma: no cover
-                    self.events_columns = _events2Heads()
-
-            elif self.table == 'mentions':
-                try:
-                    self.mentions_columns = \
-                        pd.read_csv(
-                            os.path.join(BASE_DIR, "data", 'mentions.csv'))[
-                            'name'].values.tolist()
-
-                except:  # pragma: no cover
-                    self.mentions_columns = _mentionsHeads()
-            else:
-                try:
-                    self.gkg_columns = \
-                        pd.read_csv(
-                            os.path.join(BASE_DIR, "data", 'gkg2.csv'))[
-                            'name'].values.tolist()
-
-                except:  # pragma: no cover
-                    self.gkg_columns = _gkgHeads()
-
-        #####################################
-        # GDELT Version 1.0 Analytics, Header, Downloads
-        #####################################
-
-        if int(self.version) == 1:
-
+        if ver == 1:
             if self.table == "mentions":
                 raise ValueError('GDELT 1.0 does not have the "mentions"'
-                                    ' table. Specify the "events" or "gkg"'
-                                    'table.')
+                                 ' table. Specify the "events" or "gkg"'
+                                 'table.')
             if self.translation:
                 raise ValueError('GDELT 1.0 does not have an option to'
-                                    ' return translated table data. Switch to '
-                                    'version 2 by reinstantiating the gdelt '
-                                    'object with <gd = gdelt.gdelt(version=2)>')
-            else:
-                pass
-
-            try:
-                self.events_columns = \
-                    pd.read_csv(os.path.join(BASE_DIR, "data", 'events1.csv'))[
-                        'name'].values.tolist()
-
-            except:  # pragma: no cover
-                self.events_columns = _events1Heads()
-
+                                 ' return translated table data. Switch to '
+                                 'version 2 by reinstantiating the gdelt '
+                                 'object with <gd = gdelt.gdelt(version=2)>')
+            self.events_columns = _load_columns('events1.csv')
             columns = self.events_columns
+        elif self.table == 'events':
+            self.events_columns = _load_columns('events2.csv')
+            columns = self.events_columns
+        elif self.table == 'mentions':
+            self.mentions_columns = _load_columns('mentions.csv')
+            columns = self.mentions_columns
+        else:
+            self.gkg_columns = _load_columns('gkg2.csv')
+            columns = self.gkg_columns
 
-            if self.table == 'gkg':
-                self.download_list = (urlsv1gkg(v1RangerCoverage(
-                    _dateRanger(self.date))))
-
-            elif self.table == 'events' or self.table == '':
-
-                if self.coverage is True:  # pragma: no cover
-
-                    self.download_list = (urlsv1events(v1RangerCoverage(
-                        _dateRanger(self.date))))
-
-                else:
-                    # print("I'm here at line 125")
-                    self.download_list = (urlsv1events(v1RangerNoCoverage(
-                        _dateRanger(self.date))))
-
-            else:  # pragma: no cover
-                raise Exception('You entered an incorrect table type for '
-                                'GDELT 1.0.')
         #####################################
-        # GDELT Version 2.0 Analytics and Download
+        # Build the list of files to download
         #####################################
-        elif self.version == 2:
-
-            if self.table == 'events' or self.table == '':
-                columns = self.events_columns
-                if self.coverage is True:  # pragma: no cover
-
-                    self.download_list = (urlsv2events(v2RangerCoverage(
-                        _dateRanger(self.date))))
-                else:
-
-                    self.download_list = (urlsv2events(v2RangerNoCoverage(
-                        _dateRanger(self.date))))
-
-            if self.table == 'gkg':
-                columns = self.gkg_columns
-                if self.coverage is True:  # pragma: no cover
-
-                    self.download_list = (urlsv2gkg(v2RangerCoverage(
-                        _dateRanger(self.date))))
-                else:
-                    self.download_list = (urlsv2gkg(v2RangerNoCoverage(
-                        _dateRanger(self.date))))
-                    # print ("2 gkg", urlsv2gkg(self.datesString))
-
-            if self.table == 'mentions':
-                columns = self.mentions_columns
-                if self.coverage is True:  # pragma: no cover
-
-                    self.download_list = (urlsv2mentions(v2RangerCoverage(
-                        _dateRanger(self.date))))
-
-                else:
-
-                    self.download_list = (urlsv2mentions(v2RangerNoCoverage(
-                        _dateRanger(self.date))))
-
-
-        #########################
-        # DEBUG Print Section
-        #########################
-
-
-        # if isinstance(self.datesString,str):
-        #     if parse(self.datesString) < datetime.datetime.now():
-        #         self.datesString = (self.datesString[:8]+"234500")
-        # elif isinstance(self.datesString,list):
-        #     print("it's a list")
-        # elif isinstance(self.datesString,np.ndarray):
-        #     print("it's an array")
-        # else:
-        #     print("don't know what it is")
-        # print (self.version,self.download_list,self.date, self.table, self.coverage, self.datesString)
-        #
-        # print (self.download_list)
-        # if self.coverage:
-        #     coverage = 'True'
-        # else:
-        #     coverage = 'False'
-        # if isinstance(self.date, list):
-        #
-        #     formattedDates = ["".join(re.split(' |-|;|:', l)) for l in
-        #                       self.date]
-        #     path = formattedDates
-        #     print("gdeltVersion_" + str(self.version) +
-        #           "_coverage_" + coverage + "_" +
-        #           "_table_" + self.table + '_queryDates_' +
-        #           "_".join(path) +
-        #           "_queryTime_" +
-        #           datetime.datetime.now().strftime('%m-%d-%YT%H%M%S'))
-        # else:
-        #     print("gdeltVersion_" + str(self.version) +
-        #           "_coverage_" + coverage + "_" +
-        #           "_table_" + self.table + '_queryDates_' +
-        #           "".join(re.split(' |-|;|:', self.date)) +
-        #           "_queryTime_" +
-        #           datetime.datetime.now().strftime('%m-%d-%YT%H%M%S'))
+        dates = _gdeltRangeString(_dateRanger(self.date), version=ver,
+                                  coverage=self.coverage is True)
+        if ver == 1:
+            self.download_list = _urlBuilder(dates, version=1,
+                                             table=self.table)
+        else:
+            self.download_list = _urlBuilder(dates, version=2,
+                                             table=self.table,
+                                             translation=self.translation)
 
         #########################
         # Download section
         #########################
-        # print(self.download_list,type(self.download_list))
+        outcomes = _fetch_many(self.download_list, table=self.table,
+                               proxies=self.proxies, workers=self.cores,
+                               retries=retries)
+        self.missing = [o.url for o in outcomes if o.status == MISSING]
+        self.failed = [(o.url, o.reason) for o in outcomes
+                       if o.status == FAILED]
+        self._warn_about_gaps(outcomes)
+        if self.failed and errors == 'raise':
+            raise GdeltDownloadError(
+                '{} of {} GDELT files could not be downloaded. First '
+                'failure: {} ({}). Retry, or use errors="warn" to keep the '
+                'files that did arrive.'.format(
+                    len(self.failed), len(outcomes), self.failed[0][0],
+                    self.failed[0][1]))
 
-        # from gdelt.extractors import normalpull
-        # e=ProcessPoolExecutor()
-        # if isinstance(self.download_list,list) and len(self.download_list)==1:
-        #     from gdelt.extractors import normalpull
-        #
-        #     results=normalpull(self.download_list[0],table=self.table)
-        # elif isinstance(self.download_list,list):
-        #     print(table)
-        #     multilist = list(e.map(normalpull,self.download_list))
-        #     results = pd.concat(multilist)
-        # print(results.head())
-
-        if isinstance(self.datesString, str):
-            if self.table == 'events':
-
-                results = eventWork(self.download_list)
-            else:
-                # if self.table =='gkg':
-                #     results = eventWork(self.download_list)
-                #
-                # else:
-                results = _mp_worker(self.download_list, proxies=self.proxies)
-
-        else:
-
-            if self.table == 'events':
-
-                pool = Pool(processes=cpu_count())
-                downloaded_dfs = list(pool.imap_unordered(eventWork,
-                                                          self.download_list))
-                pool.close()
-                pool.terminate()
-                pool.join()
-            else:
-
-                #pool = NoDaemonProcessPool(processes=cpu_count())
-                with concurrent.futures.ProcessPoolExecutor() as executor:
-                    # Submit tasks to the executor
-                    downloaded_dfs = list(executor.map(_mp_worker,self.download_list))
-
-                    # downloaded_dfs = []
-                    #
-                    # # Wait for all of the tasks to finish executing
-                    # for result in results:
-                    #     downloaded_dfs = downloaded_dfs.append(results)
-                # downloaded_dfs = list(pool.imap_unordered(_mp_worker,
-                #                                           self.download_list,
-                #                                           ))
-
-            # print(downloaded_dfs)
-            results = pd.concat(downloaded_dfs)
-            del downloaded_dfs
-            results.reset_index(drop=True, inplace=True)
-
-
-        if self.table == 'gkg' and self.version == 1:
-            results.columns = results.iloc[0].values.tolist()
-            results.drop([0], inplace=True)
-            columns = results.columns
-
-        # check for empty dataframe
-        if results is not None:
-            if len(results.columns) == 57:  # pragma: no cover
-                results.columns = columns[:-1]
-
-            else:
-                results.columns = columns
-
-        # if dataframe is empty, raise error
-        elif results is None or len(results) == 0:  # pragma: no cover
+        frames = [o.frame for o in outcomes if o.frame is not None]
+        if not frames:
             raise ValueError("This GDELT query returned no data. Check "
                              "query parameters and "
                              "retry")
+        results = frames[0] if len(frames) == 1 else pd.concat(frames)
+        results = results.reset_index(drop=True)
+        del frames, outcomes
 
-        # Add column of human readable codes; need updated CAMEO
+        if self.table == 'gkg' and ver == 1:
+            results.columns = results.iloc[0].values.tolist()
+            results = results.drop([0])
+            columns = results.columns
+
+        # the 2013 and earlier GDELT 1.0 files have one column fewer
+        if len(results.columns) == 57:  # pragma: no cover
+            results.columns = columns[:-1]
+        else:
+            results.columns = columns
+
+        # Add column of human readable codes
         if self.table == 'events':
-            cameoDescripts = results.EventCode.apply(codeCams)
-
             results.insert(27, 'CAMEOCodeDescription',
-                           value=cameoDescripts.values)
+                           value=_cameo_descriptions(results.EventCode,
+                                                     self.codes).values)
 
         ###############################################
         # Setting the output options
@@ -702,41 +475,31 @@ class gdelt(object):
             self.final = results.to_csv(encoding='utf-8')
 
         # geopandas dataframe output
-        elif output == 'gpd' or output == 'geodataframe' or output == 'geoframe':
+        elif output in ('gpd', 'geodataframe', 'geoframe'):
             self.final = _geofilter(results)
             self.final = self.final[self.final.geometry.notnull()]
 
         # r dataframe output
         elif output == 'r':  # pragma: no cover
-            if self.coverage:
-                coverage = 'True'
-            else:
-                coverage = 'False'
+            coverage_text = 'True' if self.coverage else 'False'
             if isinstance(self.date, list):
-
-                formattedDates = ["".join(re.split(' |-|;|:', l)) for l in
-                                  self.date]
-                path = formattedDates
-                outPath = ("gdeltVersion_" + str(self.version) +
-                           "_coverage_" + coverage + "_" +
-                           "_table_" + self.table + '_queryDates_' +
-                           "_".join(path) +
-                           "_queryTime_" +
-                           datetime.datetime.now().strftime('%m-%d-%YT%H%M%S') +
-                           ".feather")
+                path = ["".join(re.split(' |-|;|:', d)) for d in self.date]
+                dates_text = "_".join(path)
             else:
-                outPath = ("gdeltVersion_" + str(self.version) +
-                           "_coverage_" + coverage + "_" +
-                           "_table_" + self.table + '_queryDates_' +
-                           "".join(re.split(' |-|;|:', self.date)) +
-                           "_queryTime_" +
-                           datetime.datetime.now().strftime('%m-%d-%YT%H%M%S') +
-                           ".feather")
+                dates_text = "".join(re.split(' |-|;|:', self.date))
+            outPath = ("gdeltVersion_" + str(self.version) +
+                       "_coverage_" + coverage_text + "_" +
+                       "_table_" + self.table + '_queryDates_' +
+                       dates_text +
+                       "_queryTime_" +
+                       datetime.datetime.now().strftime('%m-%d-%YT%H%M%S') +
+                       ".feather")
 
             if normcols:
-                results.columns = list(map(lambda x: (x.replace('_', "")).lower(), results.columns))
+                results.columns = [c.replace('_', "").lower()
+                                   for c in results.columns]
 
-            feather.api.write_dataframe(results, outPath)
+            results.to_feather(outPath)
             return results
 
         else:
@@ -748,10 +511,28 @@ class gdelt(object):
 
         # normalized columns
         if normcols:
-            self.final.columns = list(map(lambda x: (x.replace('_', "")).lower(), self.final.columns))
+            self.final.columns = [c.replace('_', "").lower()
+                                  for c in self.final.columns]
 
         return self.final
 
+    @staticmethod
+    def _warn_about_gaps(outcomes):
+        """Tell the caller about files that did not arrive. A few get one
+        warning each; a long list gets one summary."""
+        problems = [o for o in outcomes if o.status != 'ok']
+        if len(problems) > 10:
+            warnings.warn('{} of {} GDELT files did not arrive; see gd.missing '
+                          'and gd.failed for the list.'.format(
+                              len(problems), len(outcomes)))
+            return
+        for o in problems:
+            if o.status == MISSING:
+                warnings.warn("GDELT does not have a url for date time "
+                              "{0}".format(_stamp(o.url)))
+            else:
+                warnings.warn("GDELT did not return data for date time "
+                              "{0} ({1})".format(_stamp(o.url), o.reason))
 
     def schema(self,tablename):
         """

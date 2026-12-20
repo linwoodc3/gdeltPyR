@@ -44,10 +44,10 @@ def _urlBuilder(dateString, version, table='events', translation=False):
     """
 
     if version == 2:
-        base = "http://data.gdeltproject.org/gdeltv2/"
+        base = "https://data.gdeltproject.org/gdeltv2/"
 
     if version == 1:
-        base = "http://data.gdeltproject.org/"
+        base = "https://data.gdeltproject.org/"
 
     if table == "events":
         if version == 1:
@@ -157,34 +157,20 @@ def _geofilter(frame):
     """Filters dataframe for conversion to geojson or shapefile"""
     try:
         import geopandas as gpd
+    except ImportError:
+        raise ImportError("geopandas is not installed. gdeltPyR needs "
+                          "geopandas to export geospatial output. Run: "
+                          "pip install \"gdelt[geo]\"")
 
-        # Remove rows with no latitude and longitude
-        try:
+    # Remove rows with no latitude and longitude
+    if 'ActionGeo_Lat' in frame.columns:
+        lat, lon = 'ActionGeo_Lat', 'ActionGeo_Long'
+    else:
+        lat, lon = 'actiongeolat', 'actiongeolong'
+    filresults = frame[frame[lat].notnull() | frame[lon].notnull()]
 
-            filresults = frame[(frame['ActionGeo_Lat'].notnull()
-                                ) | (frame['ActionGeo_Long'].notnull()
-                                     )]
-        except:
-
-            filresults = frame[(frame['actiongeolat'].notnull()
-                                ) | (frame['actiongeolong'].notnull()
-                                     )]
-        gdf = gpd.GeoDataFrame(filresults.assign(geometry=_parallelize_dataframe(filresults)),
-                               crs={'init': 'epsg:4326'})
-        gdf.columns = list(map(lambda x: (x.replace('_', "")).lower(), gdf.columns))
-
-        final = gdf[gdf.geometry.notnull()]
-
-        return final
-
-
-    except BaseException as err:  # pragma: no cover
-        if str(err) == "import of 'geopandas' halted; None in sys.modules":
-            raise ImportError("geopandas is not installed. gdeltPyR needs"
-                              " geopandas to export as shapefile. Visit http://"
-                              "geopandas.org/install.html for instructions.")
-        else:
-            raise ValueError("geopandas is installed but the geospatial "
-                             "functions failed for some other reason. Review"
-                             " the stack trace to see where the failure "
-                             "occurred.")
+    gdf = gpd.GeoDataFrame(
+        filresults.assign(geometry=_parallelize_dataframe(filresults)),
+        crs='EPSG:4326')
+    gdf.columns = [c.replace('_', "").lower() for c in gdf.columns]
+    return gdf[gdf.geometry.notnull()]

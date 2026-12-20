@@ -1,12 +1,11 @@
-|**`Windows OS`** | **`Module Version`** | **`Coverage`**|**`Downloads`**|
-|---------------------|------------------|------------------|-----------|
-|[![Build status](https://ci.appveyor.com/api/projects/status/yc6u8v6uvg212dcm?svg=true)](https://ci.appveyor.com/project/linwoodc3/gdeltpyr/history)|[![PyPI version](https://badge.fury.io/py/gdelt.svg)](https://badge.fury.io/py/gdelt)|[![Coverage Status](https://coveralls.io/repos/github/linwoodc3/gdeltPyR/badge.svg?branch=master)](https://coveralls.io/github/linwoodc3/gdeltPyR?branch=master)|[![Downloads](https://pepy.tech/badge/gdelt)](https://pepy.tech/project/gdelt)|
+[![Tests](https://github.com/linwoodc3/gdeltPyR/actions/workflows/tests.yml/badge.svg)](https://github.com/linwoodc3/gdeltPyR/actions/workflows/tests.yml) [![GDELT canary](https://github.com/linwoodc3/gdeltPyR/actions/workflows/canary.yml/badge.svg)](https://github.com/linwoodc3/gdeltPyR/actions/workflows/canary.yml) [![PyPI version](https://badge.fury.io/py/gdelt.svg)](https://badge.fury.io/py/gdelt) [![Downloads](https://pepy.tech/badge/gdelt)](https://pepy.tech/project/gdelt)
+
 # gdeltPyR
 gdeltPyR is a Python-based framework to access and analyze [Global Database of Events, Language, and Tone (GDELT) 1.0 or 2.0](http://gdeltproject.org/data.html) data in a Python Pandas or R dataframe. A user can enter a single date, date range (list of two strings), or individual dates (more than two in a list) and return a [tidy data set ready for scientific or data-driven exploration](http://vita.had.co.nz/papers/tidy-data.pdf).  
 
-* **Python 2 is retiring**.  Because `gdeltPyR` depends on several libraries that will end Python 2 support, it's only prudent that we do the same.  `gdeltPyR` functionality in Python 2 will become buggy over the coming months.  Move to Python 3 for the best experience.
+* **Requires Python 3.9 or newer** (tested on 3.9 through 3.13, with pandas 1.3 through 3.x).
 
-`gdeltPyR` retrieves [GDELT data, version 1.0 or version 2.0](http://gdeltproject.org/data.html#intro) via [parallel HTTP GET requests](http://docs.python-requests.org/en/v0.10.6/user/advanced/#asynchronous-requests) and will provide a method to [access GDELT data directly via Google BigQuery ](http://gdeltproject.org/data.html#googlebigquery). Therefore, the more cores you have, the less time it takes to pull more data.  Moreover, the more RAM you have, the more data you can pull.  And finally, for RAM-limited workflows, create a pipeline that pulls data, writes to disk, and flushes.  
+`gdeltPyR` retrieves [GDELT data, version 1.0 or version 2.0](http://gdeltproject.org/data.html#intro) via parallel HTTPS requests that reuse connections and retry on timeouts and server errors and will provide a method to [access GDELT data directly via Google BigQuery ](http://gdeltproject.org/data.html#googlebigquery). Therefore, the more cores you have, the less time it takes to pull more data.  Moreover, the more RAM you have, the more data you can pull.  And finally, for RAM-limited workflows, create a pipeline that pulls data, writes to disk, and flushes.  
 
 The GDELT Project advertises as the largest, most comprehensive, and highest resolution open database of human society ever created. It monitors print, broadcast, and web news media in over 100 languages from across every country in the world to keep continually updated on breaking developments anywhere on the planet. Its historical archives stretch back to January 1, 1979 and accesses the world’s breaking events and reaction in near-realtime as both the GDELT Event and Global Knowledge Graph update every 15 minutes.  Visit the [GDELT website to learn more about the project](http://gdeltproject.org/#intro).
 
@@ -16,11 +15,28 @@ The GDELT Project advertises as the largest, most comprehensive, and highest res
      *  1.0 only has 'events' and 'gkg' tables
      *  1.0 posts the previous day's data at 6AM EST of next day (i.e. Monday's data will be available 6AM Tuesday EST)
 * GDELT 2.0 is updated every 15 minutes
-     *  Some time intervals can have missing data; `gdeltPyR` provides a warning for missing data  
+     *  Some time intervals can have missing data; `gdeltPyR` warns and tells you which kind (see below)  
      *  2.0 has 'events','gkg', and 'mentions' tables
      *  2.0 has a distinction between native english and translated-to-english news
      *  2.0 has more columns
 
+
+### When a file is missing or a download fails
+
+GDELT really does have gaps: a 15 minute file that was never published answers `404`. That is different from a timeout or a server error, which a retry usually fixes. `gdeltPyR` keeps the two apart and never drops data silently.
+
+```python
+gd = gdelt.gdelt(version=2)
+df = gd.Search(['2021 02 01'], table='events', coverage=True)
+
+gd.missing   # urls GDELT does not have (real gaps in GDELT)
+gd.failed    # [(url, reason)] that still failed after retrying (your network, or GDELT was down)
+```
+
+* `retries=3` (the default) retries timeouts, `429`/`5xx` answers and cut-off downloads with a growing pause. Set `retries=0` to turn it off.
+* `errors='warn'` (the default) keeps the files that arrived and warns about the rest. `errors='raise'` raises `gdelt.parallel.GdeltDownloadError` if any file *failed* (real gaps in GDELT do not raise).
+* More than ten problems at once produce one summary warning instead of one per file.
+* All times are UTC, because GDELT names its files in UTC. Asking for "today" works the same in every time zone.
 
 ## Project Concept and Evolution Plan
 
@@ -159,7 +175,7 @@ All contributions, bug reports, bug fixes, documentation improvements, enhanceme
 
 A detailed overview on how to contribute is forthcoming.
 
-Our main requirement (and advice) is to make sure you write a unit test for your enhancement or addition (or just make one to help get the project to 90% unit tests!!!).  Moreover, we can't accept a commit until existing unittests are passing in Travis CI (OSX and Linux) and Appveyor (Windows).  
+Our main requirement (and advice) is to make sure you write a unit test for your enhancement or addition (or just make one to help get the project to 90% unit tests!!!).  Moreover, we can't accept a change until the tests pass in GitHub Actions (Linux, macOS and Windows).  
 
 If you are simply looking to start working with the `gdeltPyR` codebase, navigate to the [gdeltPyR's Issues](https://github.com/linwoodc3/gdeltPyR/issues) tab and start looking through interesting issues. There are a number of issues listed where you could start out.
 
@@ -167,116 +183,31 @@ Or maybe through using `gdeltPyR` you have an idea of your own or are looking fo
 
 ## `gdeltPyR` Dev Environment
 
-We follow the [pandas](https://pandas.pydata.org/pandas-docs/stable/contributing.html#getting-started-with-git) instructions as a guide to build a `gdeltPyR` development environment. Windows users [should look at the instructions below for environment set up.](#windows_environment)  
-
-An easy way to create a `gdeltPyR` development environment is as follows.
-
-* Install either [Anaconda](https://www.continuum.io/downloads) or [miniconda](https://conda.io/miniconda.html)
-* Make sure that you have [cloned the repository](https://github.com/linwoodc3/gdeltPyR/)
-* cd to the `gdeltPyR` source directory
-
-After completing all steps above, tell conda to create a new environment, named `gdelt_dev`, or any other name you would like for this environment, by running:
-
-
-* For Python 2.7 
 ```bash
- conda create -n gdelt_dev python=2 -c conda-forge --file travis/requirements_all.txt
-
+git clone https://github.com/linwoodc3/gdeltPyR.git
+cd gdeltPyR
+python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
+pip install -e ".[test]"
+pytest                                                 # offline, about 20 seconds
 ```
 
-* For Python 3.5 
-```bash
- conda create -n gdelt_dev python=3 -c conda-forge --file travis/requirements_all.txt
-```
+### How the tests keep `gdeltPyR` from breaking
 
-* For Python 3.6
-```bash
- conda create -n gdelt_dev python=3.6 -c conda-forge --file travis/requirements_all36.txt
-```
+| Layer | Command | What it protects | Needs network |
+|---|---|---|---|
+| Contract and unit tests | `pytest` | The columns, order and extras `Search` returns for every table and version; date and URL logic; the clock (pinned, any time zone) | No |
+| Download failure tests | `pytest` (same run) | Retries, real gaps vs failures, partial results, proxies on every table. Served by a fake GDELT in `tests/conftest.py` | No |
+| Data guards | `pytest` (same run) | CAMEO table equals GDELT's official files (`utils/cameo_sources/`); schema widths; importing `gdelt` never touches the network | No |
+| Packaging | `pytest -m packaging` | Builds the wheel, installs it away from the source, runs it with the network off | No |
+| Live canary | `pytest -m live` | GDELT's real files still have the columns we expect; a full past day arrives with no missing slice; every CAMEO code in real data has a description | Yes |
 
-<h3> <a id="windows_environment"></a>Windows Dev Environment</h3>
+GitHub Actions runs the first four on Linux, macOS and Windows for Python 3.9 to 3.13, plus Python 3.9 with the oldest supported pandas and numpy. The live canary runs weekly and on request, so a change on GDELT's side shows up as a failing check, not a bug report.
 
-For Windows, we will again follow the `pandas` documentation (let me know if this doesn't work for `gdeltPyR`).  To build on Windows, you need to have compilers installed to build the extensions. You will need to install the appropriate Visual Studio compilers, VS 2008 for Python 2.7, VS 2010 for 3.4, and VS 2015 for Python 3.5 and 3.6.
+Rules that keep it working:
 
-For Python 2.7, you can install the mingw compiler which will work equivalently to VS 2008:
-
-```bash
-conda install -n gdelt_dev libpython
-```
-
-or use the Microsoft Visual Studio VC++ compiler for Python. Note that you have to check the x64 box to install the x64 extension building capability as this is not installed by default.
-
-For Python 3.4, you can download and install the Windows 7.1 SDK. Read the references below as there may be various gotchas during the installation.
-
-For Python 3.5 and 3.6, you can download and install the Visual Studio 2015 Community Edition.
-
-Here are some references and blogs:
-
-* https://blogs.msdn.microsoft.com/pythonengineering/2016/04/11/unable-to-find-vcvarsall-bat/
-* https://github.com/conda/conda-recipes/wiki/Building-from-Source-on-Windows-32-bit-and-64-bit
-* https://cowboyprogrammer.org/building-python-wheels-for-windows/
-* https://blog.ionelmc.ro/2014/12/21/compiling-python-extensions-on-windows/
-* https://support.enthought.com/hc/en-us/articles/204469260-Building-Python-extensions-with-Canopy
-
-This will create the new environment, and not touch any of your existing environments, **nor any existing Python installation**. It will install all of the basic dependencies of `gdeltPyR`, as well as the development and testing tools. To enter this new environment:
-
-* On Windows
-```bash
-activate gdelt_dev
-```
-
-* On Linux/Mac OS
-```bash
-source activate gdelt_dev
-```
-
-You will then see a confirmation message to indicate you are in the new development environment.
-
-To view your environments:
-
-```bash
-conda info -e
-```
-
-To return to your home root environment in Windows:
-```bash
-deactivate
-```
-To return to your home root environment in OSX / Linux:
-
-```bash
-source deactivate
-```
-
-## Building `gdeltPyR`
-
-See the [full conda docs here](http://conda.pydata.org/docs).
-
-The last step is installing the gdelt development source into this new directory. First, make sure that you cd into the gdeltPyR source directory.  You have two options to build the code:
-
-1.  The best way to develop 'gdeltPyR' is to build the extensions in-place by running:
-
-```bash
-python setup.py build_ext --inplace
-```
-
-If you startup the Python interpreter in the pandas source directory you will call the built C extensions
-
-2.  Another very common option is to do a develop install of pandas:
-
-```bash
-python setup.py develop
-```
-
-This makes a symbolic link that tells the Python interpreter to import pandas from your development directory. Thus, you can always be using the development version on your system without being inside the clone directory.
-
-You should have a fully functional development environment!
-
-## Continuous Integration
-
-`pandas` has a fantastic write up on Continuous Integration (CI).  Because `gdeltPyR` embraces the same CI concepts, please [read `pandas` introduction and explanation of CI if you have issues](https://pandas.pydata.org/pandas-docs/stable/contributing.html#testing-with-continuous-integration). All builds of your branch or Pull Request should pass with `greens` before it can be merged with the master branch.
-
-![CI Greens](data/allgreensci.png)
+* A change to anything `Search` returns must come with a change to `tests/test_search_contract.py`, in the same commit. That file is the promise to existing users.
+* Do not edit `gdelt/data/cameoCodes.json` by hand. Edit `utils/build_cameo.py` (or refresh the sources with `python utils/build_cameo.py --download`) and rerun it.
+* Tests never use pickled DataFrames; they build files from the bundled schema (`tests/conftest.py`), so a pandas upgrade cannot break the fixtures.
 
 ## Committing Your Code
 

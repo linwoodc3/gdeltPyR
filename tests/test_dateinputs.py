@@ -10,6 +10,8 @@
 ##############################
 
 import datetime
+
+from gdelt.dateFuncs import _now
 from unittest import TestCase
 
 import numpy as np
@@ -50,7 +52,7 @@ class TestGdeltDateInputs(TestCase):
                                                          "Feb 18 2015")
 
     def test_gdeltdate_check_v1_fail_current(self):
-        date_sequence = str(datetime.datetime.now().date())
+        date_sequence = str(_now().date())
         exp = ("You entered today's date for a GDELT 1.0 query. GDELT 1.0's "
                "most recent data is always the trailing day (i.e. "
                "2017-08-11).  Please retry your query.")
@@ -64,7 +66,7 @@ class TestGdeltDateInputs(TestCase):
     def test_gdeltdate_check_v2_fail_one_wrong_inlist(self):
         date_sequence = np.asarray(['2016 Jan 2', '2016 Jan 31',
                                     str(datetime.timedelta(days=1) +
-                                        datetime.datetime.now())[:10]])
+                                        _now())[:10]])
         exp = ("One of your dates is greater than the current date. "
                     "Check your entered date query.")
 
@@ -77,7 +79,7 @@ class TestGdeltDateInputs(TestCase):
                                      " in list of dates greater than 3 failed.")
 
     def test_gdeltdate_greater_current(self):
-        date_sequence = str(datetime.datetime.now().date() + datetime. \
+        date_sequence = str(_now().date() + datetime. \
                             timedelta(days=1))
         exp = ('Your date is greater than the current date. '
                'Please enter a relevant date.')
@@ -116,7 +118,7 @@ class TestGdeltDateInputs(TestCase):
         return self.assertEqual(exp, str(the_exception), "Second greater")
 
     def test_gdeltdate_greater_currentlist(self):
-        date_sequence = [(str(datetime.datetime.now().date() + datetime. \
+        date_sequence = [(str(_now().date() + datetime. \
                               timedelta(days=1)))]
 
         exp = ("One or more of your input date strings does not parse to "
@@ -139,7 +141,7 @@ class TestGdeltDateInputs(TestCase):
         return self.assertIsNone(checked)
 
     def test_gdeltdate_greater_current(self):
-        holder = (datetime.datetime.now()+datetime.timedelta(days=2))
+        holder = (_now()+datetime.timedelta(days=2))
         date_sequence = list(map(lambda x: str(parse(x)),
                                  ['2016 Feb 1', '{}'.format(str(holder))]))
 
@@ -168,7 +170,7 @@ class TestGdeltDateInputs(TestCase):
 
     # @mock.patch.object(gdelt.inputChecks._date_input_check.datetime.datetime, 'now')
     # def test_gdeltdate_6am_v1(self):
-    #     holder = (datetime.datetime.now()+datetime.timedelta(days=2))
+    #     holder = (_now()+datetime.timedelta(days=2))
     #     date_sequence = list(map(lambda x: str(parse(x)),
     #                              ['2016 Feb 1', '{}'.format(str(holder))]))
     #

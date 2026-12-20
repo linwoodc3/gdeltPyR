@@ -21,6 +21,47 @@ The GDELT Project advertises as the largest, most comprehensive, and highest res
      *  2.0 has more columns
 
 
+### Television news: what was said and what was shown
+
+GDELT and the Internet Archive's TV News Archive transcribe every broadcast three ways: **speech** (ASR, or captions when there are any), **machine-translated speech**, and **OCR of the on-screen text**, across 100+ channels in 150+ languages. Each is published as counts of three-word phrases in 10 minute blocks (no transcript text), which is enough to trace how often a word was said or shown, on which channel, and when. [Announcement and file layout.](https://blog.gdeltproject.org/announcing-the-new-television-news-ngram-dataset-asr-translated-asr-ocr-trigrams/)
+
+```python
+from gdelt import GdeltTV
+tv = GdeltTV()
+
+tv.channels('2026-12-18')                                  # which channels exist that day, and how many broadcasts
+tv.inventory('2026-12-18', channels=['CNN', 'FOXNEWS'])    # one row per broadcast: program, start, language, file urls
+
+# how often was it said, per channel per day? (divide by airtime_seconds to compare channels)
+tv.mentions('tariffs', '2026-12-01', '2026-12-18',
+            channels=['CNN', 'FOXNEWS'], kind='speech')
+
+# how often did the text appear on screen?
+tv.mentions('realDonaldTrump', '2026-12-01', '2026-12-18', channels=['CNN'], kind='ocr')
+
+# the phrases themselves, with the 10 minute block they appeared in
+tv.ngrams('2026-12-18', channels=['CNN'], query='strait of', kind='translated')
+```
+
+* `kind` is `'speech'`, `'translated'` (English translation of non-English speech) or `'ocr'`.
+* A query is up to three words. It matches after lowercasing and removing punctuation, and an apostrophe splits a word, so `Trump's` counts as `Trump`. Every mention starts exactly one trigram, so counts are not doubled.
+* Name the channels. A whole day is thousands of files. Channel codes change now and then (a request for a channel that does not exist warns you), so check `tv.channels(date)`.
+* Days GDELT does not have are listed in `tv.missing`; files that fail after retrying are in `tv.failed`. ASR, translation and OCR are machine generated and can be wrong or incomplete.
+
+### Searching articles (DOC 2.0 API)
+
+```python
+from gdelt import GdeltDoc
+doc = GdeltDoc()
+
+doc.search('"climate change"', timespan='1d', sourcecountry='france', sourcelang='english')   # articles
+doc.search('"climate change"', mode='timelinevol', timespan='1w')                              # share of coverage over time
+doc.search('"climate change"', mode='timelinesourcecountry', timespan='2d')                    # ... by country
+doc.search('"climate change"', mode='tonechart', timespan='1d')                                # articles per tone bin
+```
+
+GDELT limits this API to one request every 5 seconds and is moving its search infrastructure, so it is sometimes slow or refuses requests. `GdeltDoc` waits its turn, retries with a longer pause, and raises `GdeltAPIError` with a plain message if GDELT still says no. For many searches, GDELT recommends its downloadable datasets instead. Modes checked against the live service: `artlist`, `timelinevol`, `timelinesourcecountry`, `tonechart`. `timelinevolraw`, `timelinetone` and `timelinelang` use the same layout but have not been checked live. Image search modes are not supported yet.
+
 ### When a file is missing or a download fails
 
 GDELT really does have gaps: a 15 minute file that was never published answers `404`. That is different from a timeout or a server error, which a retry usually fixes. `gdeltPyR` keeps the two apart and never drops data silently.
@@ -199,7 +240,7 @@ pytest                                                 # offline, about 20 secon
 | Download failure tests | `pytest` (same run) | Retries, real gaps vs failures, partial results, proxies on every table. Served by a fake GDELT in `tests/conftest.py` | No |
 | Data guards | `pytest` (same run) | CAMEO table equals GDELT's official files (`utils/cameo_sources/`); schema widths; importing `gdelt` never touches the network | No |
 | Packaging | `pytest -m packaging` | Builds the wheel, installs it away from the source, runs it with the network off | No |
-| Live canary | `pytest -m live` | GDELT's real files still have the columns we expect; a full past day arrives with no missing slice; every CAMEO code in real data has a description | Yes |
+| Live canary | `pytest -m live` | GDELT's real files still have the columns we expect; a full past day arrives with no missing slice; every CAMEO code in real data has a description; the TV ngram files and DOC API still have the shape we read | Yes |
 
 GitHub Actions runs the first four on Linux, macOS and Windows for Python 3.9 to 3.13, plus Python 3.9 with the oldest supported pandas and numpy. The live canary runs weekly and on request, so a change on GDELT's side shows up as a failing check, not a bug report.
 

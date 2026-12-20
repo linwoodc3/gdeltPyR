@@ -4,6 +4,8 @@
 from __future__ import absolute_import
 
 from gdelt.base import gdelt
+from gdelt.doc import GdeltDoc
+from gdelt.tv import GdeltTV
 
 __name__ = 'gdelt'
 __author__ = 'Linwood Creekmore III'

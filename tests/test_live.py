@@ -101,3 +101,55 @@ def test_official_cameo_list_has_not_grown():
     codes = {line.split('\t')[0].strip() for line in text.splitlines()[1:]
              if '\t' in line}
     assert len(codes) == len(official('CAMEO.eventcodes.txt'))
+
+
+# ---- Television News NGram Dataset (speech, translated speech, OCR) ---------
+
+def two_days_ago():
+    import datetime
+    from gdelt.dateFuncs import _now
+    return (_now() - datetime.timedelta(days=2)).date()
+
+
+def test_tv_inventory_has_the_fields_we_read():
+    from gdelt import GdeltTV
+    inv = GdeltTV().inventory(two_days_ago())
+    assert len(inv) > 500 and inv.channel.nunique() > 50
+    assert {'CNN', 'FOXNEWS'} <= set(inv.channel)
+    assert inv.speech_url.notnull().mean() > 0.9
+    assert inv.ocr_url.notnull().mean() > 0.9
+    assert inv.start_utc.notnull().all()
+
+
+def test_tv_ngram_files_still_have_three_columns_for_speech_and_ocr():
+    from gdelt import GdeltTV
+    tv = GdeltTV()
+    day = two_days_ago()
+    for kind in ('speech', 'ocr'):
+        ng = tv.ngrams(day, channels=['CNN'], kind=kind)
+        assert len(ng) > 1000, kind
+        assert ng['count'].min() >= 1 and ng.offset_seconds.min() >= 0
+        assert ng.ngram.str.len().gt(0).all()
+    assert tv.failed == []
+
+
+def test_tv_mentions_gives_plausible_numbers():
+    from gdelt import GdeltTV
+    m = GdeltTV().mentions('the', two_days_ago(), channels=['CNN', 'FOXNEWS'])
+    assert len(m) == 2 and (m.mentions > 1000).all()
+    assert (m.airtime_seconds > 50000).all()
+
+
+# ---- DOC 2.0 API (rate limited and sometimes strained) ----------------------
+
+def test_doc_api_still_answers_in_the_shape_we_read():
+    from gdelt import GdeltDoc
+    from gdelt.doc import ARTICLE_COLUMNS, GdeltAPIError
+    try:
+        df = GdeltDoc().search('"climate change" sourcelang:english',
+                               timespan='1d', maxrecords=5)
+    except GdeltAPIError as err:
+        pytest.skip('DOC API is limiting or unavailable: {}'.format(err))
+    assert list(df.columns)[:len(ARTICLE_COLUMNS)] == ARTICLE_COLUMNS
+    assert 0 < len(df) <= 5
+    assert df.seendate.notnull().all()

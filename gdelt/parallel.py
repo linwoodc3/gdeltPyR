@@ -88,10 +88,14 @@ def _read_frame(content, table):
                        on_bad_lines='skip', low_memory=False)
 
 
-def _fetch(url, table=None, proxies=None, session=None,
-           retries=DEFAULT_RETRIES, backoff=DEFAULT_BACKOFF,
-           timeout=DEFAULT_TIMEOUT):
-    """Download and parse one GDELT file.
+def _fetch_with(url, parse, proxies=None, session=None,
+                retries=DEFAULT_RETRIES, backoff=DEFAULT_BACKOFF,
+                timeout=DEFAULT_TIMEOUT):
+    """Download ``url`` and turn the bytes into a result with ``parse``.
+
+    ``parse`` takes the response bytes and returns the parsed object (it
+    comes back as ``result.frame``). It should raise when the bytes are
+    damaged; a damaged download is retried like a timeout.
 
     Returns a DownloadResult whose status is ``ok``, ``missing`` (GDELT has
     no such file, or it is empty) or ``failed`` (still broken after
@@ -123,16 +127,25 @@ def _fetch(url, table=None, proxies=None, session=None,
                                   reason='HTTP {}'.format(r.status_code))
 
         try:
-            return DownloadResult(url, frame=_read_frame(r.content, table))
+            return DownloadResult(url, frame=parse(r.content))
         except pd.errors.EmptyDataError:
             return DownloadResult(url, status=MISSING,
                                   reason='GDELT returned an empty file')
         except (zipfile.BadZipFile, EOFError, OSError, ValueError) as err:
-            # a cut-off download looks like a bad zip; try again
+            # a cut-off download looks like a bad zip or gzip; try again
             reason = 'unreadable file ({}: {})'.format(type(err).__name__, err)
             continue
 
     return DownloadResult(url, status=FAILED, reason=reason)
+
+
+def _fetch(url, table=None, proxies=None, session=None,
+           retries=DEFAULT_RETRIES, backoff=DEFAULT_BACKOFF,
+           timeout=DEFAULT_TIMEOUT):
+    """Download and parse one zipped GDELT table file."""
+    return _fetch_with(url, lambda content: _read_frame(content, table),
+                       proxies=proxies, session=session, retries=retries,
+                       backoff=backoff, timeout=timeout)
 
 
 def _fetch_many(urls, table=None, proxies=None, workers=None,

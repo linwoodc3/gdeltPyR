@@ -90,6 +90,10 @@
   Removed: Travis and AppVeyor files, built docs, conda tarballs, the old
     requirements files, setup.cfg, the unused extractors module and the
     network-fetching header module.
+  Added: GdeltTV, for the Television News NGram Dataset: how often words were said
+    (speech and machine-translated speech) or shown on screen (OCR) across 100+
+    channels, per broadcast or per channel per day.
+  Added: GdeltDoc, a client for the DOC 2.0 article search API that respects
+    GDELT's one-request-every-5-seconds limit.
   Added: a test suite that runs offline against a fake GDELT server, a packaging
     test, and a weekly canary against the real servers (see README).
-

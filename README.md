@@ -121,15 +121,9 @@ print(gd.schema('events'))
 
 ```
 
-## Coming Soon (in version 0.2, as of Oct 2023)
-
-* Output/store `gdeltPyR` results in [parquet format](http://wesmckinney.com/blog/python-parquet-update/); efficient columnar storage to reduce memory footprint and optimize loading
-* Query Google's BigQuery directly from `gdeltPyR` using the `pandas.io.gbq` interface; requires authentication and Google Compute account
-* Adding a query for [GDELT Visual Knowledge Graph (VGKG)](http://blog.gdeltproject.org/gdelt-visual-knowledge-graph-vgkg-v1-0-available/)
-* Adding a query for [GDELT American Television Global Knowledge Graph (TV-GKG)](http://blog.gdeltproject.org/announcing-the-american-television-global-knowledge-graph-tv-gkg/)
-
 <p align="center">
-  <img src="https://twistedsifter.files.wordpress.com/2015/06/people-tweeting-about-sunrises-over-a-24-hour-period.gif?w=700&h=453">
+  <img src="docs/images/gdelt_day.gif" alt="One day of GDELT events (15 Dec 2026, UTC), hour by hour, plotted by location" width="700">
+  <br><sub>One UTC day of GDELT events, built with gdeltPyR (<code>utils/make_readme_gif.py</code>).</sub>
 </p>
 
 
@@ -187,8 +181,8 @@ print(len(results))
 *  csv
 *  json
 *  geopandas dataframe *(as of version 0.1.10)*
-*  GeoJSON *(coming soon version 0.1.11)*
-*  Shapefile *(coming soon version 0.1.11)*
+*  Parquet: `results.to_parquet('events.parquet')` (needs `pip install "gdelt[parquet]"`)
+*  GeoJSON and Shapefile: write the geopandas result with `results.to_file(path, driver='GeoJSON')` or the default Shapefile driver
 
 
 
@@ -214,18 +208,21 @@ These parameter values can be mixed and matched to return the data you want.  th
 ## Known Issues
 
 *  **"Running out of memory; need to cover wider timeframe"**
-    *  **Fix 1**: Use Google BigQuery Method in `gdeltPyR` (coming soon)
+    *  **Fix 1**: Query GDELT's [BigQuery copy](https://www.gdeltproject.org/data.html#googlebigquery) directly (not built into `gdeltPyR`)
         *  **Why**:  Drastically reduces the memory footprint as all processing is pushed to server side; returns subset of GDELT data but requires SQL familiarity
     *  **Fix 2**: Use Version 1 data
         *  **Why**:  Version 2 has more fields of data so consumes more memory. Version 1 has less fields.  Visit [the GDELT data page to learn about `Version 1` and `Version 2` differences](http://gdeltproject.org/data.html)
     *  **Fix 3**: Get more memory or write to disk, flush RAM, then continue iterating until done. 
         *  **Why**:  If you **MUST** use `Version 2` and pull full days of data, you need more memory as the gdeltPyR return is held in memory.  One day of GDELT `Version 2` data can be 500 MB. Get more RAM, you have less problems. Or, pull a day, write to disk, flush, then continue. 
 
-## Coming Soon
+## Not built yet
 
-* Query [Google BigQuery copy of GDELT directly](https://bigquery.cloud.google.com/table/gdelt-bq:full.events) from `gdeltPyR`; will require project ID and authentication using `pandas gbq` inteface.
-* Adding a query for [GDELT Visual Knowledge Graph (VGKG)](http://blog.gdeltproject.org/gdelt-visual-knowledge-graph-vgkg-v1-0-available/)
-* Adding a query for [GDELT American Television Global Knowledge Graph (TV-GKG)](http://blog.gdeltproject.org/announcing-the-american-television-global-knowledge-graph-tv-gkg/)
+* Querying [Google BigQuery's copy of GDELT](https://www.gdeltproject.org/data.html#googlebigquery) from `gdeltPyR` (needs a project ID and authentication).
+* The American Television Global Knowledge Graph (TV-GKG). `GdeltTV` covers TV news speech and on-screen text today.
+
+## Citing GDELT and gdeltPyR
+
+GDELT requires a citation and a link to https://www.gdeltproject.org/ for any use of its data. See [docs/CITING.md](docs/CITING.md) for APA, MLA, Chicago, Harvard, IEEE and BibTeX examples, and what to report so others can reproduce your pull.
 
 
 # Contributing to gdeltPyR

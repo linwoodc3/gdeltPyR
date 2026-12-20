@@ -60,7 +60,7 @@ doc.search('"climate change"', mode='timelinesourcecountry', timespan='2d')     
 doc.search('"climate change"', mode='tonechart', timespan='1d')                                # articles per tone bin
 ```
 
-GDELT limits this API to one request every 5 seconds and is moving its search infrastructure, so it is sometimes slow or refuses requests. `GdeltDoc` waits its turn, retries with a longer pause, and raises `GdeltAPIError` with a plain message if GDELT still says no. For many searches, GDELT recommends its downloadable datasets instead. Modes checked against the live service: `artlist`, `timelinevol`, `timelinesourcecountry`, `tonechart`, `timelinetone` (average tone) and `timelinelang` (one series per language). `timelinevolraw` uses the same layout but GDELT refused every request when I tried it, so it is unchecked. The DOC API's own image modes are not supported: they return nothing today (see Images above).
+GDELT limits this API to one request every 5 seconds and is moving its search infrastructure, so it is sometimes slow or refuses requests. `GdeltDoc` waits its turn, retries with a longer pause, and raises `GdeltAPIError` with a plain message if GDELT still says no. For many searches, GDELT recommends its downloadable datasets instead. Modes checked against the live service: `artlist`, `timelinevol`, `timelinesourcecountry`, `tonechart`, `timelinetone` (average tone) and `timelinelang` (one series per language). `timelinevolraw` (raw article counts, with the hour's total in a `norm` column). The DOC API's own image modes are not supported: they return nothing today (see Images above).
 
 ### Images: labels and the text inside them (archive to February 2022)
 

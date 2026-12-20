@@ -253,3 +253,15 @@ def test_timelinetone_and_timelinelang_shapes_parse():
     assert len(frame) == 3
     assert set(frame['series']) == {'Average Tone', 'Italian Volume Intensity'}
     assert str(frame['date'].dt.tz) == 'UTC'
+
+
+def test_timelinevolraw_keeps_the_norm_column():
+    """Shape captured from the live service on 2026-12-20."""
+    from gdelt.doc import GdeltDoc
+    raw = ('{"query_details": {"title": "x"}, "timeline": [ { "series": '
+           '"Article Count", "data": [{ "date": "20261214T170000Z", '
+           '"value": 29, "norm": 2812},{ "date": "20261215T030000Z", '
+           '"value": 4, "norm": 617}]}]}')
+    frame = GdeltDoc()._timeline(GdeltDoc._load(raw))
+    assert list(frame['value']) == [29, 4]
+    assert list(frame['norm']) == [2812, 617]

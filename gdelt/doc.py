@@ -26,10 +26,10 @@ told to slow down. Documentation:
 https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/
 
 Modes checked against the live service: ``artlist``, ``timelinevol``,
-``timelinesourcecountry``, ``tonechart``, ``timelinetone``, ``timelinelang``
-(checked 2026-12-20). ``timelinevolraw`` is documented with the same timeline
-layout and is read the same way, but the service refused every request when
-it was tried, so it is unchecked. The image modes are not supported yet.
+``timelinesourcecountry``, ``tonechart``, ``timelinetone``, ``timelinelang``,
+``timelinevolraw`` (all checked 2026-12-20). ``timelinevolraw`` returns raw
+article counts in ``value`` and the hour's total in an extra ``norm`` column.
+The image modes are not supported yet.
 """
 
 import json
@@ -283,7 +283,7 @@ class GdeltDoc(object):
             coverage over time), ``timelinesourcecountry`` (the same, one
             series per country), ``tonechart`` (articles per tone bin), and
             ``timelinetone`` (average tone), ``timelinelang`` (one series per
-            language) and the still-unchecked ``timelinevolraw``.
+            language) and ``timelinevolraw`` (article counts, with the hour's total in ``norm``).
         timespan : str, optional
             How far back from now: ``'15min'``, ``'12h'``, ``'1d'``,
             ``'1w'``, ``'3m'``. GDELT searches the last three months;

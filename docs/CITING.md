@@ -17,7 +17,7 @@ Replace the year, version and access date with your own. Get the version with `i
 | **Harvard** | The GDELT Project (2026) *GDELT 2.0 Event Database*. Available at: https://www.gdeltproject.org/ (Accessed: 15 December 2026). |
 | **IEEE** | The GDELT Project, "GDELT 2.0 Event Database," 2026. [Online]. Available: https://www.gdeltproject.org/. [Accessed: Dec. 15, 2026]. |
 
-Name the table you used (Events, Mentions, GKG, Visual GKG, TV NGrams) in the title, for example *GDELT 2.0 Global Knowledge Graph*.
+Name the table you used (Events, Mentions, GKG, Visual GKG, TV NGrams, Global Quotation Graph) in the title, for example *GDELT 2.0 Global Knowledge Graph*.
 
 **The founding paper.** Many papers also cite the paper that introduced GDELT. This reference is from general knowledge and was not checked here, so confirm it before you use it:
 

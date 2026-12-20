@@ -25,8 +25,8 @@ assert len(gdelt.base.codes) == 311
 gd = gdelt.gdelt(version=2)
 for t in ("cameo", "events", "gkg", "mentions", "vision", "iatv"):
     assert len(gd.schema(t)) > 5, t
-from gdelt import GdeltDoc, GdeltTV
-GdeltDoc(); GdeltTV()
+from gdelt import GdeltDoc, GdeltQuotes, GdeltTV
+GdeltDoc(); GdeltTV(); GdeltQuotes()
 from gdelt.vision import find_images
 from gdelt.tv import normalize
 assert normalize("Trump's") == "trump s"

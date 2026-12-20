@@ -166,3 +166,13 @@ def test_vgkg_archive_still_downloads_with_the_expected_columns():
     labels = explode_labels(df)
     assert len(labels) > len(df) and labels.score.between(0, 1).all()
     assert labels.label.str.len().gt(0).all()
+
+
+def test_quotation_graph_files_still_have_the_fields_we_read():
+    gq = gdelt.GdeltQuotes()
+    df = gq.quotes('2026-12-15 12:00')
+    assert gq.found >= 1 and gq.failed == []
+    assert len(df) > 100
+    assert list(df.columns) == ['date', 'url', 'domain', 'title', 'lang',
+                                'pre', 'quote', 'post']
+    assert df['quote'].str.len().gt(0).all()

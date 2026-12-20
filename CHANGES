@@ -63,6 +63,8 @@
   Fixing the missing CHANGES file that causes error on pip install.
 
 2026-12-20  0.2.0
+  Added: GdeltQuotes, the GDELT Global Quotation Graph (quoted statements in
+    news worldwide since 2020), with query, language and domain filters.
   Fixed: the CAMEO description table now matches GDELT's official lookup files.
     36 codes were missing, 6 were not real, and 57 labels were wrong (many
     shifted by one row), so some events carried the wrong CAMEOCodeDescription.

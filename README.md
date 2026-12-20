@@ -62,6 +62,23 @@ doc.search('"climate change"', mode='tonechart', timespan='1d')                 
 
 GDELT limits this API to one request every 5 seconds and is moving its search infrastructure, so it is sometimes slow or refuses requests. `GdeltDoc` waits its turn, retries with a longer pause, and raises `GdeltAPIError` with a plain message if GDELT still says no. For many searches, GDELT recommends its downloadable datasets instead. Modes checked against the live service: `artlist`, `timelinevol`, `timelinesourcecountry`, `tonechart`, `timelinetone` (average tone) and `timelinelang` (one series per language). `timelinevolraw` (raw article counts, with the hour's total in a `norm` column). The DOC API's own image modes are not supported: they return nothing today (see Images above).
 
+### What leaders and others said: quotations (Global Quotation Graph)
+
+GDELT lists the quoted statements in every article it sees, in 152 languages, from 2020 on. Each quote comes with up to 100 characters before and after it, which usually name the speaker.
+
+```python
+gq = gdelt.GdeltQuotes()
+q = gq.quotes('2026-12-15', query='ceasefire', languages='english')
+q[['date', 'domain', 'pre', 'quote', 'post']].head()
+
+gq.quotes('2026-12-15', domains=['bbc.co.uk', 'reuters.com'], query='sanctions')
+gq.quotes('2026-12-15 12:00', where='quote', query='our children')   # one 15 minute block, quoted words only
+```
+
+* A full day is about 100 MB to download. Filters (`query`, `languages`, `domains`) are applied file by file, so memory stays small. A filtered day took about 6 seconds here.
+* GDELT does not name the speaker. Read `pre` and `post`. With `where='any'` (the default), "Trump" also finds people quoted *about* Trump; use `where='quote'` to search only the quoted words.
+* GDELT builds this dataset on a 15 minute heartbeat, so files exist only in minutes 1 to 5 of each quarter hour. A missing minute is normal and is not reported as a gap.
+
 ### Images: labels and the text inside them (archive to February 2022)
 
 GDELT ran the images in news articles through Google Cloud Vision and published the objects and activities it saw (labels with confidence scores) and the text it read in each image (OCR), every 15 minutes. **GDELT stopped updating this feed on 2022-02-22**, and its live image search (the DOC API's image modes) returns nothing today, so this is a historical archive from 2017-01-01 to 2022-02-22, not live image search.

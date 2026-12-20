@@ -36,6 +36,16 @@ doc.search('wildfire', mode='timelinevol', timespan='30d')   # share of coverage
 
 GDELT limits the DOC API to one request per 5 seconds. `GdeltDoc` waits for you.
 
+**What are people quoted as saying about a topic?**
+
+```python
+gq = gdelt.GdeltQuotes()
+q = gq.quotes('2026-12-15', query='ceasefire', languages='english')
+q[['date', 'domain', 'pre', 'quote', 'post']]    # read pre and post to find the speaker
+```
+
+GDELT does not name speakers. A full day is about 100 MB, so always add `query`, `languages` or `domains`.
+
 ## For researchers
 
 **Pull a full day of events and keep a record of what was missing.**

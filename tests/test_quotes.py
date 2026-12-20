@@ -112,8 +112,8 @@ def test_language_and_domain_filters(archive):
 
 
 def test_domain_drops_www(archive):
-    frame = block(GdeltQuotes())
-    assert 'bbc.co.uk' in set(frame['domain'])
+    frame = block(GdeltQuotes(), query='We want a ceasefire now')
+    assert list(frame['domain']) == ['bbc.co.uk']      # not www.bbc.co.uk
 
 
 def test_a_separator_inside_a_quote_does_not_break_the_line(archive):

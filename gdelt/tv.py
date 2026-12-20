@@ -366,7 +366,7 @@ class GdeltTV(object):
             per = found.groupby('channel')['count'].sum()
             air = inv.groupby('channel').agg(
                 broadcasts=('id', 'size'), airtime_seconds=('duration', 'sum'))
-            air['mentions'] = per.reindex(air.index).fillna(0).astype(int)
+            air['mentions'] = per.reindex(air.index, fill_value=0).astype(int)
             air = air.reset_index()
             air.insert(0, 'date', pd.Timestamp(day))
             out.append(air[['date', 'channel', 'mentions', 'broadcasts',

@@ -117,6 +117,8 @@ class GdeltQuotes(object):
     ----------
     found : int
         Files that existed in the last call.
+    found_times : list of datetime
+        The UTC minutes of those files.
     failed : list of (url, reason)
         Files that still failed after the retries in the last call.
     """
@@ -132,6 +134,7 @@ class GdeltQuotes(object):
         self.retries = retries
         self.base_url = base_url
         self.found = 0
+        self.found_times = []
         self.failed = []
 
     @staticmethod
@@ -223,7 +226,9 @@ class GdeltQuotes(object):
             results = list(pool.map(one, stamps))
 
         self.failed = [(r.url, r.reason) for r in results if r.status == FAILED]
-        self.found = sum(1 for r in results if r.frame is not None)
+        self.found_times = [t for t, r in zip(stamps, results)
+                            if r.frame is not None]
+        self.found = len(self.found_times)
         self._report(errors, len(results))
         parts = [r.frame for r in results if r.frame is not None and len(r.frame)]
         if not parts:

@@ -52,6 +52,9 @@ GDELT does not name speakers. A full day is about 100 MB, so always add `query`,
 t = gdelt.topic_timeline('ceasefire', '2026-12-10', '2026-12-16',
                          channels=['CNN', 'FOXNEWS'], languages='english')
 gdelt.timeline.scaled(t[['quotes', 'tv_per_hour', 'articles']]).plot()
+hourly = gdelt.topic_timeline('ceasefire', '2026-12-14', '2026-12-15',
+                              channels=['CNN', 'FOXNEWS'], languages='english',
+                              sources=['quotes', 'tv'], freq='H')   # which moved first?
 t.attrs['problems']      # sources that were skipped, and why
 t['articles_hours']      # hours of each day the article service actually returned (max 24)
 ```

@@ -74,6 +74,42 @@ def _quotes_by_day(gq, query, days, where, languages, errors):
     return out.set_index('date')
 
 
+def _quotes_by_hour(gq, query, days, where, languages, errors):
+    """Hours with at least one quotation file count (zero if nothing matched);
+    hours with no file at all are unknown (NaN)."""
+    counts, covered = {}, set()
+    articles = {}
+    for day in days:
+        frame = gq.quotes(day, query=query, where=where, languages=languages,
+                          errors=errors)
+        covered.update(pd.Timestamp(t, tz='UTC').floor('h')
+                       for t in gq.found_times)
+        if len(frame):
+            hour = frame['date'].dt.floor('h')
+            for h, n in hour.value_counts().items():
+                counts[h] = counts.get(h, 0) + int(n)
+            for h, n in frame.groupby(hour)['url'].nunique().items():
+                articles[h] = articles.get(h, 0) + int(n)
+    hours = sorted(covered | set(counts))
+    out = pd.DataFrame({'quotes': [counts.get(h, 0) for h in hours],
+                        'quote_articles': [articles.get(h, 0) for h in hours]},
+                       index=pd.DatetimeIndex(hours))
+    return out
+
+
+def _tv_by_hour(tv, query, first, last, channels, kind, errors):
+    m = tv.mentions(query, first, last, channels=channels, kind=kind,
+                    errors=errors, freq='H')
+    if m.empty:
+        return pd.DataFrame(columns=['tv_mentions', 'tv_airtime_hours',
+                                     'tv_per_hour'])
+    hour = m.groupby('hour').agg(tv_mentions=('mentions', 'sum'),
+                                 seconds=('airtime_seconds', 'sum'))
+    hour['tv_airtime_hours'] = hour.pop('seconds') / 3600.0
+    hour['tv_per_hour'] = hour['tv_mentions'] / hour['tv_airtime_hours']
+    return hour
+
+
 def _tv_by_day(tv, query, first, last, channels, kind, errors):
     m = tv.mentions(query, first, last, channels=channels, kind=kind,
                     errors=errors)
@@ -104,10 +140,24 @@ def _articles_by_day(doc, query, first, last):
     return day[['articles', 'articles_share', 'articles_hours']]
 
 
+def _articles_by_hour(doc, query, first, last):
+    raw = doc.search(_doc_query(query), mode='timelinevolraw',
+                     start=datetime.datetime.combine(first, datetime.time()),
+                     end=datetime.datetime.combine(last, datetime.time(23, 59, 59)))
+    if raw.empty:
+        return pd.DataFrame(columns=['articles', 'articles_share'])
+    raw = raw.assign(hour=raw['date'].dt.tz_convert('UTC').dt.floor('h'))
+    hour = raw.groupby('hour').agg(articles=('value', 'sum'),
+                                   total=('norm', 'sum'))
+    hour['articles_share'] = hour['articles'] / hour['total']
+    return hour[['articles', 'articles_share']]
+
+
 def topic_timeline(query, start, end=None, channels=None, tv_kind='speech',
                    languages=None, quote_where='any', sources=SOURCES,
-                   errors='warn', quotes=None, tv=None, doc=None):
-    """Daily counts of one topic from quotes, TV news and articles.
+                   errors='warn', freq='D', quotes=None, tv=None, doc=None):
+    """Daily (or hourly) counts of one topic from quotes, TV news and
+    articles.
 
     Parameters
     ----------
@@ -128,13 +178,19 @@ def topic_timeline(query, start, end=None, channels=None, tv_kind='speech',
     errors : {'warn', 'raise', 'ignore'}
         What to do about files that fail to download. A whole source that
         fails is always skipped and noted, not raised.
+    freq : {'D', 'H'}, default 'D'
+        One row per UTC day, or per UTC hour. Hourly shows how a story broke:
+        which source moved first. In hourly mode an hour with no quotation
+        file is empty (NaN), an hour with files and no match is 0, and
+        ``articles_hours`` is left out (each article row is already an hour).
+        TV airtime is split across the hours a broadcast covers.
     quotes, tv, doc : optional
         Your own ``GdeltQuotes``, ``GdeltTV`` or ``GdeltDoc`` (for proxies).
 
     Returns
     -------
     pandas.DataFrame
-        One row per UTC day. Columns, when the source ran: ``quotes``,
+        One row per UTC day, or per UTC hour (index ``hour``, timezone UTC). Columns, when the source ran: ``quotes``,
         ``quote_articles``; ``tv_mentions``, ``tv_airtime_hours``,
         ``tv_per_hour``; ``articles``, ``articles_share``, ``articles_hours``.
         ``frame.attrs['problems']`` lists anything that was skipped and why.
@@ -142,6 +198,9 @@ def topic_timeline(query, start, end=None, channels=None, tv_kind='speech',
     Quotes need about 100 MB of downloads per day, filtered as they arrive:
     keep the range short.
     """
+    if freq not in ('D', 'H'):
+        raise ValueError("freq must be 'D' or 'H'.")
+    hourly = freq == 'H'
     unknown = set(sources) - set(SOURCES)
     if unknown:
         raise ValueError('Unknown sources {}; use {}.'.format(
@@ -152,7 +211,12 @@ def topic_timeline(query, start, end=None, channels=None, tv_kind='speech',
         raise ValueError('end is before start.')
     days = [first + datetime.timedelta(days=i)
             for i in range((last - first).days + 1)]
-    index = pd.DatetimeIndex([pd.Timestamp(d) for d in days], name='date')
+    if hourly:
+        index = pd.date_range(pd.Timestamp(first, tz='UTC'),
+                              pd.Timestamp(last, tz='UTC')
+                              + datetime.timedelta(hours=23), freq='h', name='hour')
+    else:
+        index = pd.DatetimeIndex([pd.Timestamp(d) for d in days], name='date')
     parts, problems = [], []
 
     def skip(source, why):
@@ -165,8 +229,9 @@ def topic_timeline(query, start, end=None, channels=None, tv_kind='speech',
         else:
             try:
                 gq = quotes or GdeltQuotes()
-                parts.append(_quotes_by_day(gq, query, days, quote_where,
-                                            languages, errors))
+                by = _quotes_by_hour if hourly else _quotes_by_day
+                parts.append(by(gq, query, days, quote_where, languages,
+                                errors))
             except (ValueError, GdeltDownloadError) as err:
                 skip('quotes', err)
     if 'tv' in sources:
@@ -174,8 +239,9 @@ def topic_timeline(query, start, end=None, channels=None, tv_kind='speech',
             skip('tv', 'no channels given')
         else:
             try:
-                parts.append(_tv_by_day(tv or GdeltTV(), query, first, last,
-                                        channels, tv_kind, errors))
+                by = _tv_by_hour if hourly else _tv_by_day
+                parts.append(by(tv or GdeltTV(), query, first, last,
+                                channels, tv_kind, errors))
             except (ValueError, GdeltDownloadError) as err:
                 skip('tv', err)
     if 'articles' in sources:
@@ -185,14 +251,14 @@ def topic_timeline(query, start, end=None, channels=None, tv_kind='speech',
                  .format(DOC_WINDOW_DAYS))
         else:
             try:
-                parts.append(_articles_by_day(doc or GdeltDoc(), query,
-                                              first, last))
+                by = _articles_by_hour if hourly else _articles_by_day
+                parts.append(by(doc or GdeltDoc(), query, first, last))
             except (GdeltAPIError, ValueError) as err:
                 skip('articles', err)
 
     frame = pd.concat([p.reindex(index) for p in parts], axis=1) if parts \
         else pd.DataFrame(index=index)
-    frame.index.name = 'date'
+    frame.index.name = index.name
     frame.attrs['problems'] = problems
     return frame
 

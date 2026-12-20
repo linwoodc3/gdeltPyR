@@ -317,3 +317,49 @@ def test_proxies_are_used_for_every_download(archive):
 def test_proxies_must_be_a_dict():
     with pytest.raises(TypeError, match='must be a dictionary'):
         GdeltTV(proxies='nope')
+
+
+# ---- hourly -----------------------------------------------------------------
+
+def test_hourly_mentions_match_the_daily_totals(archive):
+    h = GdeltTV().mentions('trump', '2026-12-17', '2026-12-18',
+                           channels=['CNN', 'FOXNEWS'], freq='H')
+    assert list(h.columns) == ['hour', 'channel', 'mentions', 'broadcasts',
+                               'airtime_seconds']
+    cnn = h[(h.channel == 'CNN') & (h.hour.dt.strftime('%Y%m%d') == '20261217')]
+    assert list(cnn.hour.dt.hour) == [0, 1]          # only hours with airtime
+    assert list(cnn.mentions) == [6, 6]
+    assert list(cnn.airtime_seconds) == [3600, 3600]
+    daily = GdeltTV().mentions('trump', '2026-12-17', '2026-12-18',
+                               channels=['CNN', 'FOXNEWS'])
+    assert h['mentions'].sum() == daily['mentions'].sum()
+    assert str(h['hour'].dt.tz) == 'UTC'
+
+
+def test_airtime_is_split_across_the_hours_a_broadcast_covers():
+    from gdelt.tv import _hourly
+    inv = pd.DataFrame({'id': ['x'], 'channel': ['CNN'],
+                        'start_utc': [pd.Timestamp('2026-12-17 00:30', tz='UTC')],
+                        'duration': [5400]})
+    found = pd.DataFrame({'start_utc': [pd.Timestamp('2026-12-17 01:10', tz='UTC')],
+                          'channel': ['CNN'], 'count': [4]})
+    out = _hourly(inv, found)
+    assert list(out.airtime_seconds) == [1800, 3600]
+    assert list(out.mentions) == [0, 4]
+
+
+def test_overlapping_recordings_never_exceed_an_hour_and_the_range_is_trimmed(archive):
+    for url, text in list(archive.inventories.items()):
+        rows = [json.loads(line) for line in text.decode().splitlines()]
+        for row in rows:
+            row['dur'] = 3663                          # real files overlap ~1 minute
+        archive.inventories[url] = '\n'.join(json.dumps(r) for r in rows).encode()
+    h = GdeltTV().mentions('trump', '2026-12-17', '2026-12-18',
+                           channels=['CNN'], freq='H')
+    assert h['airtime_seconds'].max() == 3600
+    assert h['hour'].max() < pd.Timestamp('2026-12-19', tz='UTC')
+
+
+def test_freq_must_be_d_or_h(archive):
+    with pytest.raises(ValueError, match="'D' or 'H'"):
+        GdeltTV().mentions('trump', '2026-12-17', channels=['CNN'], freq='W')

@@ -325,8 +325,9 @@ class GdeltTV(object):
     # ---- the question most people have -------------------------------------
 
     def mentions(self, query, start, end=None, channels=None, kind='speech',
-                 errors='warn'):
-        """How often a word or phrase was said or shown, per channel per day.
+                 errors='warn', freq='D'):
+        """How often a word or phrase was said or shown, per channel per day
+        (or per hour with ``freq='H'``).
 
         Parameters
         ----------
@@ -337,6 +338,9 @@ class GdeltTV(object):
         channels : str or list
             Required.
         kind : {'speech', 'translated', 'ocr'}
+        freq : {'D', 'H'}, default 'D'
+            One row per channel per UTC day, or per UTC hour. The files hold
+            counts per 10 minute block, so an hour is the finest useful step.
 
         Returns
         -------
@@ -345,7 +349,15 @@ class GdeltTV(object):
             ``mentions`` by ``airtime_seconds`` to compare channels that
             broadcast different amounts. Days GDELT does not have are listed
             in ``tv.missing`` and left out.
+
+            With ``freq='H'`` the first column is ``hour`` (UTC), a broadcast's
+            airtime is split across the hours it overlaps (at most 3600 seconds
+            per channel-hour), and only hours with airtime appear. Broadcasts are filed under the day they start, so
+            the first hour of the first day misses any broadcast that began the
+            evening before.
         """
+        if freq not in ('D', 'H'):
+            raise ValueError("freq must be 'D' or 'H'.")
         if channels is None:
             raise ValueError('Name the channels, for example '
                              'channels=["CNN", "FOXNEWS"].')
@@ -363,6 +375,10 @@ class GdeltTV(object):
                 day += datetime.timedelta(days=1)
                 continue
             found = self._ngrams(inv, kind, phrases, errors)
+            if freq == 'H':
+                out.append(_hourly(inv, found))
+                day += datetime.timedelta(days=1)
+                continue
             per = found.groupby('channel')['count'].sum()
             air = inv.groupby('channel').agg(
                 broadcasts=('id', 'size'), airtime_seconds=('duration', 'sum'))
@@ -372,10 +388,51 @@ class GdeltTV(object):
             out.append(air[['date', 'channel', 'mentions', 'broadcasts',
                             'airtime_seconds']])
             day += datetime.timedelta(days=1)
+        first_column = 'hour' if freq == 'H' else 'date'
         if not out:
-            return pd.DataFrame(columns=['date', 'channel', 'mentions',
+            return pd.DataFrame(columns=[first_column, 'channel', 'mentions',
                                          'broadcasts', 'airtime_seconds'])
-        return pd.concat(out, ignore_index=True)
+        frame = pd.concat(out, ignore_index=True)
+        if freq == 'H':
+            # a broadcast that runs past midnight adds to the next day's hours
+            frame = frame.groupby(['hour', 'channel'], as_index=False).sum()
+            # consecutive recordings overlap by about a minute: an hour of
+            # one channel cannot hold more than an hour of airtime
+            frame['airtime_seconds'] = frame['airtime_seconds'].clip(upper=3600)
+            stop = pd.Timestamp(last + datetime.timedelta(days=1), tz='UTC')
+            frame = frame[frame['hour'] < stop].reset_index(drop=True)
+        return frame
+
+
+def _hourly(inv, found):
+    """Mentions, broadcasts and airtime per channel per UTC hour for one day's
+    inventory ``inv`` and its matching ngram rows ``found``."""
+    one_hour = datetime.timedelta(hours=1)
+    rows = []
+    for r in inv.itertuples():
+        begin = pd.Timestamp(r.start_utc)
+        if begin.tzinfo is None:
+            begin = begin.tz_localize('UTC')
+        finish = begin + datetime.timedelta(seconds=float(r.duration))
+        hour = begin.floor('h')
+        while hour < finish:
+            overlap = min(finish, hour + one_hour) - max(begin, hour)
+            if overlap > datetime.timedelta(0):
+                rows.append((hour, r.channel, 1, overlap.total_seconds()))
+            hour += one_hour
+    air = pd.DataFrame(rows, columns=['hour', 'channel', 'broadcasts',
+                                      'airtime_seconds'])
+    air = air.groupby(['hour', 'channel'], as_index=False).sum()
+    if len(found):
+        per = found.assign(hour=found['start_utc'].dt.floor('h')) \
+            .groupby(['hour', 'channel'])['count'].sum()
+        air['mentions'] = per.reindex(
+            pd.MultiIndex.from_frame(air[['hour', 'channel']]),
+            fill_value=0).to_numpy().astype(int)
+    else:
+        air['mentions'] = 0
+    return air[['hour', 'channel', 'mentions', 'broadcasts',
+                'airtime_seconds']]
 
 
 class _Job(object):

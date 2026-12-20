@@ -165,3 +165,11 @@ def test_asking_for_days_warns_before_downloading(archive):
 def test_no_match_gives_an_empty_frame_with_columns(archive):
     frame = block(GdeltQuotes(), query='zzzz-not-there')
     assert frame.empty and 'quote' in frame.columns
+
+
+def test_the_times_of_the_files_that_existed_are_kept(archive):
+    import datetime
+    gq = GdeltQuotes()
+    block(gq)
+    assert gq.found_times == [datetime.datetime(2026, 12, 17, 12, 1),
+                              datetime.datetime(2026, 12, 17, 12, 2)]

@@ -92,6 +92,22 @@ One row per UTC day, with the three sources side by side: quoted statements (`qu
 
 Add `freq='H'` for one row per UTC hour, to see how a story broke and which source moved first. In hourly mode an hour with no quotation file is empty (NaN), an hour with files and no match is 0, and TV airtime is split across the hours a broadcast covers. TV counts per hour are small numbers, so look for sustained changes, not single hours. `GdeltTV.mentions(..., freq='H')` gives the hourly TV counts per channel.
 
+### Places in articles: GKG locations by type
+
+The GKG lists every place an article mentions, packed into one text field. `explode_locations` turns it into one row per place, and `filter_locations` keeps the types or countries you want. It reads the 1.0 `LOCATIONS` field and both 2.0 fields. The 2.0 `V2Locations` field lists more places per article and says where in the text each one appears.
+
+```python
+from gdelt.filters import explode_locations, filter_locations, filter_by_types
+
+gkg = gdelt.gdelt(version=2).Search('2026 Dec 15 12:00:00', table='gkg')
+places = explode_locations(gkg)                       # one row per place
+filter_locations(places, types='world_city').name.value_counts().head()
+filter_locations(places, types=['us_state', 'us_city'], country='US')
+filter_by_types(gkg, 'country')                       # the articles themselves
+```
+
+Types are `country`, `us_state`, `us_city`, `world_city` and `world_state`, as GDELT defines them. A place keeps its article's index, so you can join back to the GKG row. A full 15 minute file (about 1,300 articles, 11,000 places) takes about a tenth of a second. Country codes are GDELT's (FIPS) codes, not ISO: `UP` is Ukraine and `RS` is Russia. The first version of this feature, and its place types, came from Jan Tschada ([#62](https://github.com/linwoodc3/gdeltPyR/pull/62), for issue [#61](https://github.com/linwoodc3/gdeltPyR/issues/61)).
+
 ### Images: labels and the text inside them (archive to February 2022)
 
 GDELT ran the images in news articles through Google Cloud Vision and published the objects and activities it saw (labels with confidence scores) and the text it read in each image (OCR), every 15 minutes. **GDELT stopped updating this feed on 2022-02-22**, and its live image search (the DOC API's image modes) returns nothing today, so this is a historical archive from 2017-01-01 to 2022-02-22, not live image search.
@@ -153,7 +169,7 @@ print(gd.schema('events'))
 
 <p align="center">
   <img src="docs/images/gdelt_day.gif" alt="One day of GDELT events (15 Dec 2026, UTC), hour by hour, plotted by location" width="700">
-  <br><sub>One UTC day of GDELT events, built with gdeltPyR (<code>utils/make_readme_gif.py</code>).</sub>
+  <br><sub>One UTC day of GDELT events, built with gdeltPyR (<code>utils/make_readme_gif.py</code>). Country borders: Natural Earth (public domain).</sub>
 </p>
 
 

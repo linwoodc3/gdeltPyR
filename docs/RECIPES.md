@@ -59,6 +59,15 @@ t.attrs['problems']      # sources that were skipped, and why
 t['articles_hours']      # hours of each day the article service actually returned (max 24)
 ```
 
+**Which cities does the coverage mention?**
+
+```python
+from gdelt.filters import explode_locations, filter_locations
+gkg = gd.Search('2026 Dec 15 12:00:00', table='gkg')
+places = explode_locations(gkg)
+filter_locations(places, types=['world_city', 'us_city']).name.value_counts().head(10)
+```
+
 ## For researchers
 
 **Pull a full day of events and keep a record of what was missing.**

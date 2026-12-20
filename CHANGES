@@ -62,7 +62,7 @@
 2023 -10-29
   Fixing the missing CHANGES file that causes error on pip install.
 
-2026-12-21  unreleased
+2026-12-21  0.2.1
   Added: gdelt.filters, with explode_locations, filter_locations and
     filter_by_types: GKG places as one row per place, filtered by type or country
     (issue #61). Reads LOCATIONS, Locations and V2Locations. Builds on the

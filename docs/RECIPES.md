@@ -46,6 +46,16 @@ q[['date', 'domain', 'pre', 'quote', 'post']]    # read pre and post to find the
 
 GDELT does not name speakers. A full day is about 100 MB, so always add `query`, `languages` or `domains`.
 
+**Did a story move from TV to quotes to articles, and when?**
+
+```python
+t = gdelt.topic_timeline('ceasefire', '2026-12-10', '2026-12-16',
+                         channels=['CNN', 'FOXNEWS'], languages='english')
+gdelt.timeline.scaled(t[['quotes', 'tv_per_hour', 'articles']]).plot()
+t.attrs['problems']      # sources that were skipped, and why
+t['articles_hours']      # hours of each day the article service actually returned (max 24)
+```
+
 ## For researchers
 
 **Pull a full day of events and keep a record of what was missing.**

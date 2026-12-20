@@ -63,6 +63,8 @@
   Fixing the missing CHANGES file that causes error on pip install.
 
 2026-12-20  0.2.0
+  Added: gdelt.topic_timeline, one daily frame for a topic from quotes, TV news
+    and articles (a failing source is skipped and noted, not fatal).
   Added: GdeltQuotes, the GDELT Global Quotation Graph (quoted statements in
     news worldwide since 2020), with query, language and domain filters.
   Fixed: the CAMEO description table now matches GDELT's official lookup files.

@@ -7,6 +7,7 @@ from gdelt.base import gdelt
 from gdelt.doc import GdeltDoc
 from gdelt.tv import GdeltTV
 from gdelt.quotes import GdeltQuotes
+from gdelt.timeline import topic_timeline
 from gdelt import vision
 
 __name__ = 'gdelt'

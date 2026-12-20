@@ -79,6 +79,17 @@ gq.quotes('2026-12-15 12:00', where='quote', query='our children')   # one 15 mi
 * GDELT does not name the speaker. Read `pre` and `post`. With `where='any'` (the default), "Trump" also finds people quoted *about* Trump; use `where='quote'` to search only the quoted words.
 * GDELT builds this dataset on a 15 minute heartbeat, so files exist only in minutes 1 to 5 of each quarter hour. A missing minute is normal and is not reported as a gap.
 
+### One timeline for a topic: quotes, TV and articles
+
+```python
+t = gdelt.topic_timeline('ceasefire', '2026-12-10', '2026-12-16',
+                         channels=['CNN', 'FOXNEWS'], languages='english')
+t[['quotes', 'tv_per_hour', 'articles']]
+gdelt.timeline.scaled(t[['quotes', 'tv_per_hour', 'articles']]).plot()   # shapes on one axis
+```
+
+One row per UTC day, with the three sources side by side: quoted statements (`quotes`), TV mentions per hour of airtime (`tv_per_hour`), and articles (`articles`, plus `articles_share` of all articles that day). Read them as three views of one topic. Each source matches your words differently (substring in quotes, up to three words on TV, GDELT's search syntax for articles), so compare their shapes and timing, not their sizes. If a source fails, which happens often with the DOC API, the other columns still come back and `t.attrs['problems']` says why. A day with no data for a source is empty (NaN), not zero. The DOC API often returns only some hours of a day, and a missing hour is unknown, not zero. `articles_hours` says how many hourly points each day rests on (at most 24); when it is low, treat `articles` as a floor. Quotes download about 100 MB a day, so keep the range short.
+
 ### Images: labels and the text inside them (archive to February 2022)
 
 GDELT ran the images in news articles through Google Cloud Vision and published the objects and activities it saw (labels with confidence scores) and the text it read in each image (OCR), every 15 minutes. **GDELT stopped updating this feed on 2022-02-22**, and its live image search (the DOC API's image modes) returns nothing today, so this is a historical archive from 2017-01-01 to 2022-02-22, not live image search.

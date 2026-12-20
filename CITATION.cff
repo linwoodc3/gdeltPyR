@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use gdeltPyR, please cite it. GDELT data also requires a citation to the GDELT Project (https://www.gdeltproject.org/)."
+title: gdeltPyR
+version: 0.2.0
+type: software
+authors:
+  - family-names: Creekmore
+    given-names: Linwood
+repository-code: "https://github.com/linwoodc3/gdeltPyR"
+keywords: [gdelt, news, pandas, events, television, research]

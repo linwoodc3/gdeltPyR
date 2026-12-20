@@ -1,12 +1,11 @@
-|**`Windows OS`** | **`Module Version`** | **`Coverage`**|**`Downloads`**|
-|---------------------|------------------|------------------|-----------|
-|[![Build status](https://ci.appveyor.com/api/projects/status/yc6u8v6uvg212dcm?svg=true)](https://ci.appveyor.com/project/linwoodc3/gdeltpyr/history)|[![PyPI version](https://badge.fury.io/py/gdelt.svg)](https://badge.fury.io/py/gdelt)|[![Coverage Status](https://coveralls.io/repos/github/linwoodc3/gdeltPyR/badge.svg?branch=master)](https://coveralls.io/github/linwoodc3/gdeltPyR?branch=master)|[![Downloads](https://pepy.tech/badge/gdelt)](https://pepy.tech/project/gdelt)|
+[![Tests](https://github.com/linwoodc3/gdeltPyR/actions/workflows/tests.yml/badge.svg)](https://github.com/linwoodc3/gdeltPyR/actions/workflows/tests.yml) [![GDELT canary](https://github.com/linwoodc3/gdeltPyR/actions/workflows/canary.yml/badge.svg)](https://github.com/linwoodc3/gdeltPyR/actions/workflows/canary.yml) [![PyPI version](https://badge.fury.io/py/gdelt.svg)](https://badge.fury.io/py/gdelt) [![Downloads](https://pepy.tech/badge/gdelt)](https://pepy.tech/project/gdelt)
+
 # gdeltPyR
 gdeltPyR is a Python-based framework to access and analyze [Global Database of Events, Language, and Tone (GDELT) 1.0 or 2.0](http://gdeltproject.org/data.html) data in a Python Pandas or R dataframe. A user can enter a single date, date range (list of two strings), or individual dates (more than two in a list) and return a [tidy data set ready for scientific or data-driven exploration](http://vita.had.co.nz/papers/tidy-data.pdf).  
 
-* **Python 2 is retiring**.  Because `gdeltPyR` depends on several libraries that will end Python 2 support, it's only prudent that we do the same.  `gdeltPyR` functionality in Python 2 will become buggy over the coming months.  Move to Python 3 for the best experience.
+* **Requires Python 3.9 or newer** (tested on 3.9 through 3.13, with pandas 1.3 through 3.x).
 
-`gdeltPyR` retrieves [GDELT data, version 1.0 or version 2.0](http://gdeltproject.org/data.html#intro) via [parallel HTTP GET requests](http://docs.python-requests.org/en/v0.10.6/user/advanced/#asynchronous-requests) and will provide a method to [access GDELT data directly via Google BigQuery ](http://gdeltproject.org/data.html#googlebigquery). Therefore, the more cores you have, the less time it takes to pull more data.  Moreover, the more RAM you have, the more data you can pull.  And finally, for RAM-limited workflows, create a pipeline that pulls data, writes to disk, and flushes.  
+`gdeltPyR` retrieves [GDELT data, version 1.0 or version 2.0](http://gdeltproject.org/data.html#intro) via parallel HTTPS requests that reuse connections and retry on timeouts and server errors and will provide a method to [access GDELT data directly via Google BigQuery ](http://gdeltproject.org/data.html#googlebigquery). Therefore, the more cores you have, the less time it takes to pull more data.  Moreover, the more RAM you have, the more data you can pull.  And finally, for RAM-limited workflows, create a pipeline that pulls data, writes to disk, and flushes.  
 
 The GDELT Project advertises as the largest, most comprehensive, and highest resolution open database of human society ever created. It monitors print, broadcast, and web news media in over 100 languages from across every country in the world to keep continually updated on breaking developments anywhere on the planet. Its historical archives stretch back to January 1, 1979 and accesses the world’s breaking events and reaction in near-realtime as both the GDELT Event and Global Knowledge Graph update every 15 minutes.  Visit the [GDELT website to learn more about the project](http://gdeltproject.org/#intro).
 
@@ -16,11 +15,117 @@ The GDELT Project advertises as the largest, most comprehensive, and highest res
      *  1.0 only has 'events' and 'gkg' tables
      *  1.0 posts the previous day's data at 6AM EST of next day (i.e. Monday's data will be available 6AM Tuesday EST)
 * GDELT 2.0 is updated every 15 minutes
-     *  Some time intervals can have missing data; `gdeltPyR` provides a warning for missing data  
+     *  Some time intervals can have missing data; `gdeltPyR` warns and tells you which kind (see below)  
      *  2.0 has 'events','gkg', and 'mentions' tables
      *  2.0 has a distinction between native english and translated-to-english news
      *  2.0 has more columns
 
+
+### Television news: what was said and what was shown
+
+GDELT and the Internet Archive's TV News Archive transcribe every broadcast three ways: **speech** (ASR, or captions when there are any), **machine-translated speech**, and **OCR of the on-screen text**, across 100+ channels in 150+ languages. Each is published as counts of three-word phrases in 10 minute blocks (no transcript text), which is enough to trace how often a word was said or shown, on which channel, and when. [Announcement and file layout.](https://blog.gdeltproject.org/announcing-the-new-television-news-ngram-dataset-asr-translated-asr-ocr-trigrams/)
+
+```python
+from gdelt import GdeltTV
+tv = GdeltTV()
+
+tv.channels('2026-12-18')                                  # which channels exist that day, and how many broadcasts
+tv.inventory('2026-12-18', channels=['CNN', 'FOXNEWS'])    # one row per broadcast: program, start, language, file urls
+
+# how often was it said, per channel per day? (divide by airtime_seconds to compare channels)
+tv.mentions('tariffs', '2026-12-01', '2026-12-18',
+            channels=['CNN', 'FOXNEWS'], kind='speech')
+
+# how often did the text appear on screen?
+tv.mentions('realDonaldTrump', '2026-12-01', '2026-12-18', channels=['CNN'], kind='ocr')
+
+# the phrases themselves, with the 10 minute block they appeared in
+tv.ngrams('2026-12-18', channels=['CNN'], query='strait of', kind='translated')
+```
+
+* `kind` is `'speech'`, `'translated'` (English translation of non-English speech) or `'ocr'`.
+* A query is up to three words. It matches after lowercasing and removing punctuation, and an apostrophe splits a word, so `Trump's` counts as `Trump`. Every mention starts exactly one trigram, so counts are not doubled.
+* Name the channels. A whole day is thousands of files. Channel codes change now and then (a request for a channel that does not exist warns you), so check `tv.channels(date)`.
+* Days GDELT does not have are listed in `tv.missing`; files that fail after retrying are in `tv.failed`. ASR, translation and OCR are machine generated and can be wrong or incomplete.
+
+### Searching articles (DOC 2.0 API)
+
+```python
+from gdelt import GdeltDoc
+doc = GdeltDoc()
+
+doc.search('"climate change"', timespan='1d', sourcecountry='france', sourcelang='english')   # articles
+doc.search('"climate change"', mode='timelinevol', timespan='1w')                              # share of coverage over time
+doc.search('"climate change"', mode='timelinesourcecountry', timespan='2d')                    # ... by country
+doc.search('"climate change"', mode='tonechart', timespan='1d')                                # articles per tone bin
+```
+
+GDELT limits this API to one request every 5 seconds and is moving its search infrastructure, so it is sometimes slow or refuses requests. `GdeltDoc` waits its turn, retries with a longer pause, and raises `GdeltAPIError` with a plain message if GDELT still says no. For many searches, GDELT recommends its downloadable datasets instead. Modes checked against the live service: `artlist`, `timelinevol`, `timelinesourcecountry`, `tonechart`, `timelinetone` (average tone) and `timelinelang` (one series per language). `timelinevolraw` (raw article counts, with the hour's total in a `norm` column). The DOC API's own image modes are not supported: they return nothing today (see Images above).
+
+### What leaders and others said: quotations (Global Quotation Graph)
+
+GDELT lists the quoted statements in every article it sees, in 152 languages, from 2020 on. Each quote comes with up to 100 characters before and after it, which usually name the speaker.
+
+```python
+gq = gdelt.GdeltQuotes()
+q = gq.quotes('2026-12-15', query='ceasefire', languages='english')
+q[['date', 'domain', 'pre', 'quote', 'post']].head()
+
+gq.quotes('2026-12-15', domains=['bbc.co.uk', 'reuters.com'], query='sanctions')
+gq.quotes('2026-12-15 12:00', where='quote', query='our children')   # one 15 minute block, quoted words only
+```
+
+* A full day is about 100 MB to download. Filters (`query`, `languages`, `domains`) are applied file by file, so memory stays small. A filtered day took about 6 seconds here.
+* GDELT does not name the speaker. Read `pre` and `post`. With `where='any'` (the default), "Trump" also finds people quoted *about* Trump; use `where='quote'` to search only the quoted words.
+* GDELT builds this dataset on a 15 minute heartbeat, so files exist only in minutes 1 to 5 of each quarter hour. A missing minute is normal and is not reported as a gap.
+
+### One timeline for a topic: quotes, TV and articles
+
+```python
+t = gdelt.topic_timeline('ceasefire', '2026-12-10', '2026-12-16',
+                         channels=['CNN', 'FOXNEWS'], languages='english')
+t[['quotes', 'tv_per_hour', 'articles']]
+gdelt.timeline.scaled(t[['quotes', 'tv_per_hour', 'articles']]).plot()   # shapes on one axis
+```
+
+One row per UTC day, with the three sources side by side: quoted statements (`quotes`), TV mentions per hour of airtime (`tv_per_hour`), and articles (`articles`, plus `articles_share` of all articles that day). Read them as three views of one topic. Each source matches your words differently (substring in quotes, up to three words on TV, GDELT's search syntax for articles), so compare their shapes and timing, not their sizes. If a source fails, which happens often with the DOC API, the other columns still come back and `t.attrs['problems']` says why. A day with no data for a source is empty (NaN), not zero. The DOC API often returns only some hours of a day, and a missing hour is unknown, not zero. `articles_hours` says how many hourly points each day rests on (at most 24); when it is low, treat `articles` as a floor. Quotes download about 100 MB a day, so keep the range short.
+
+Add `freq='H'` for one row per UTC hour, to see how a story broke and which source moved first. In hourly mode an hour with no quotation file is empty (NaN), an hour with files and no match is 0, and TV airtime is split across the hours a broadcast covers. TV counts per hour are small numbers, so look for sustained changes, not single hours. `GdeltTV.mentions(..., freq='H')` gives the hourly TV counts per channel.
+
+### Images: labels and the text inside them (archive to February 2022)
+
+GDELT ran the images in news articles through Google Cloud Vision and published the objects and activities it saw (labels with confidence scores) and the text it read in each image (OCR), every 15 minutes. **GDELT stopped updating this feed on 2022-02-22**, and its live image search (the DOC API's image modes) returns nothing today, so this is a historical archive from 2017-01-01 to 2022-02-22, not live image search.
+
+```python
+import gdelt
+from gdelt.vision import find_images, explode_labels
+
+images = gdelt.gdelt(version=2).Search(['2021 06 01'], table='vgkg')     # one image table per 15 minutes
+find_images(images, label='flood', min_score=0.8)                        # images labelled "flood"
+find_images(images, ocr='red cross')                                     # images with that text in them
+explode_labels(images).label.value_counts().head()                       # what the day's images show
+```
+
+* Each file is about 30 MB compressed and holds around 2,000 images. A full day (`coverage=True`) is 96 files, so `Search` warns before a large pull. The huge `RawJSON` column is left out; everything useful in it is in the other columns.
+* A few slices were never published; they are listed in `gd.missing`.
+* Labels and OCR are 100% machine generated and contain errors.
+
+### When a file is missing or a download fails
+
+GDELT really does have gaps: a 15 minute file that was never published answers `404`. That is different from a timeout or a server error, which a retry usually fixes. `gdeltPyR` keeps the two apart and never drops data silently.
+
+```python
+gd = gdelt.gdelt(version=2)
+df = gd.Search(['2021 02 01'], table='events', coverage=True)
+
+gd.missing   # urls GDELT does not have (real gaps in GDELT)
+gd.failed    # [(url, reason)] that still failed after retrying (your network, or GDELT was down)
+```
+
+* `retries=3` (the default) retries timeouts, `429`/`5xx` answers and cut-off downloads with a growing pause. Set `retries=0` to turn it off.
+* `errors='warn'` (the default) keeps the files that arrived and warns about the rest. `errors='raise'` raises `gdelt.parallel.GdeltDownloadError` if any file *failed* (real gaps in GDELT do not raise).
+* More than ten problems at once produce one summary warning instead of one per file.
+* All times are UTC, because GDELT names its files in UTC. Asking for "today" works the same in every time zone.
 
 ## Project Concept and Evolution Plan
 
@@ -46,15 +151,9 @@ print(gd.schema('events'))
 
 ```
 
-## Coming Soon (in version 0.2, as of Oct 2023)
-
-* Output/store `gdeltPyR` results in [parquet format](http://wesmckinney.com/blog/python-parquet-update/); efficient columnar storage to reduce memory footprint and optimize loading
-* Query Google's BigQuery directly from `gdeltPyR` using the `pandas.io.gbq` interface; requires authentication and Google Compute account
-* Adding a query for [GDELT Visual Knowledge Graph (VGKG)](http://blog.gdeltproject.org/gdelt-visual-knowledge-graph-vgkg-v1-0-available/)
-* Adding a query for [GDELT American Television Global Knowledge Graph (TV-GKG)](http://blog.gdeltproject.org/announcing-the-american-television-global-knowledge-graph-tv-gkg/)
-
 <p align="center">
-  <img src="https://twistedsifter.files.wordpress.com/2015/06/people-tweeting-about-sunrises-over-a-24-hour-period.gif?w=700&h=453">
+  <img src="docs/images/gdelt_day.gif" alt="One day of GDELT events (15 Dec 2026, UTC), hour by hour, plotted by location" width="700">
+  <br><sub>One UTC day of GDELT events, built with gdeltPyR (<code>utils/make_readme_gif.py</code>).</sub>
 </p>
 
 
@@ -112,8 +211,8 @@ print(len(results))
 *  csv
 *  json
 *  geopandas dataframe *(as of version 0.1.10)*
-*  GeoJSON *(coming soon version 0.1.11)*
-*  Shapefile *(coming soon version 0.1.11)*
+*  Parquet: `results.to_parquet('events.parquet')` (needs `pip install "gdelt[parquet]"`)
+*  GeoJSON and Shapefile: write the geopandas result with `results.to_file(path, driver='GeoJSON')` or the default Shapefile driver
 
 
 
@@ -139,18 +238,21 @@ These parameter values can be mixed and matched to return the data you want.  th
 ## Known Issues
 
 *  **"Running out of memory; need to cover wider timeframe"**
-    *  **Fix 1**: Use Google BigQuery Method in `gdeltPyR` (coming soon)
+    *  **Fix 1**: Query GDELT's [BigQuery copy](https://www.gdeltproject.org/data.html#googlebigquery) directly (not built into `gdeltPyR`)
         *  **Why**:  Drastically reduces the memory footprint as all processing is pushed to server side; returns subset of GDELT data but requires SQL familiarity
     *  **Fix 2**: Use Version 1 data
         *  **Why**:  Version 2 has more fields of data so consumes more memory. Version 1 has less fields.  Visit [the GDELT data page to learn about `Version 1` and `Version 2` differences](http://gdeltproject.org/data.html)
     *  **Fix 3**: Get more memory or write to disk, flush RAM, then continue iterating until done. 
         *  **Why**:  If you **MUST** use `Version 2` and pull full days of data, you need more memory as the gdeltPyR return is held in memory.  One day of GDELT `Version 2` data can be 500 MB. Get more RAM, you have less problems. Or, pull a day, write to disk, flush, then continue. 
 
-## Coming Soon
+## Not built yet
 
-* Query [Google BigQuery copy of GDELT directly](https://bigquery.cloud.google.com/table/gdelt-bq:full.events) from `gdeltPyR`; will require project ID and authentication using `pandas gbq` inteface.
-* Adding a query for [GDELT Visual Knowledge Graph (VGKG)](http://blog.gdeltproject.org/gdelt-visual-knowledge-graph-vgkg-v1-0-available/)
-* Adding a query for [GDELT American Television Global Knowledge Graph (TV-GKG)](http://blog.gdeltproject.org/announcing-the-american-television-global-knowledge-graph-tv-gkg/)
+* Querying [Google BigQuery's copy of GDELT](https://www.gdeltproject.org/data.html#googlebigquery) from `gdeltPyR` (needs a project ID and authentication).
+* The American Television Global Knowledge Graph (TV-GKG). `GdeltTV` covers TV news speech and on-screen text today.
+
+## Citing GDELT and gdeltPyR
+
+GDELT requires a citation and a link to https://www.gdeltproject.org/ for any use of its data. See [docs/CITING.md](docs/CITING.md) for APA, MLA, Chicago, Harvard, IEEE and BibTeX examples, and what to report so others can reproduce your pull.
 
 
 # Contributing to gdeltPyR
@@ -159,7 +261,7 @@ All contributions, bug reports, bug fixes, documentation improvements, enhanceme
 
 A detailed overview on how to contribute is forthcoming.
 
-Our main requirement (and advice) is to make sure you write a unit test for your enhancement or addition (or just make one to help get the project to 90% unit tests!!!).  Moreover, we can't accept a commit until existing unittests are passing in Travis CI (OSX and Linux) and Appveyor (Windows).  
+Our main requirement (and advice) is to make sure you write a unit test for your enhancement or addition (or just make one to help get the project to 90% unit tests!!!).  Moreover, we can't accept a change until the tests pass in GitHub Actions (Linux, macOS and Windows).  
 
 If you are simply looking to start working with the `gdeltPyR` codebase, navigate to the [gdeltPyR's Issues](https://github.com/linwoodc3/gdeltPyR/issues) tab and start looking through interesting issues. There are a number of issues listed where you could start out.
 
@@ -167,116 +269,31 @@ Or maybe through using `gdeltPyR` you have an idea of your own or are looking fo
 
 ## `gdeltPyR` Dev Environment
 
-We follow the [pandas](https://pandas.pydata.org/pandas-docs/stable/contributing.html#getting-started-with-git) instructions as a guide to build a `gdeltPyR` development environment. Windows users [should look at the instructions below for environment set up.](#windows_environment)  
-
-An easy way to create a `gdeltPyR` development environment is as follows.
-
-* Install either [Anaconda](https://www.continuum.io/downloads) or [miniconda](https://conda.io/miniconda.html)
-* Make sure that you have [cloned the repository](https://github.com/linwoodc3/gdeltPyR/)
-* cd to the `gdeltPyR` source directory
-
-After completing all steps above, tell conda to create a new environment, named `gdelt_dev`, or any other name you would like for this environment, by running:
-
-
-* For Python 2.7 
 ```bash
- conda create -n gdelt_dev python=2 -c conda-forge --file travis/requirements_all.txt
-
+git clone https://github.com/linwoodc3/gdeltPyR.git
+cd gdeltPyR
+python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
+pip install -e ".[test]"
+pytest                                                 # offline, about 20 seconds
 ```
 
-* For Python 3.5 
-```bash
- conda create -n gdelt_dev python=3 -c conda-forge --file travis/requirements_all.txt
-```
+### How the tests keep `gdeltPyR` from breaking
 
-* For Python 3.6
-```bash
- conda create -n gdelt_dev python=3.6 -c conda-forge --file travis/requirements_all36.txt
-```
+| Layer | Command | What it protects | Needs network |
+|---|---|---|---|
+| Contract and unit tests | `pytest` | The columns, order and extras `Search` returns for every table and version; date and URL logic; the clock (pinned, any time zone) | No |
+| Download failure tests | `pytest` (same run) | Retries, real gaps vs failures, partial results, proxies on every table. Served by a fake GDELT in `tests/conftest.py` | No |
+| Data guards | `pytest` (same run) | CAMEO table equals GDELT's official files (`utils/cameo_sources/`); schema widths; importing `gdelt` never touches the network | No |
+| Packaging | `pytest -m packaging` | Builds the wheel, installs it away from the source, runs it with the network off | No |
+| Live canary | `pytest -m live` | GDELT's real files still have the columns we expect; a full past day arrives with no missing slice; every CAMEO code in real data has a description; the TV ngram files, DOC API and image archive still have the shape we read | Yes |
 
-<h3> <a id="windows_environment"></a>Windows Dev Environment</h3>
+GitHub Actions runs the first four on Linux, macOS and Windows for Python 3.9 to 3.13, plus Python 3.9 with the oldest supported pandas and numpy. The live canary runs weekly and on request, so a change on GDELT's side shows up as a failing check, not a bug report.
 
-For Windows, we will again follow the `pandas` documentation (let me know if this doesn't work for `gdeltPyR`).  To build on Windows, you need to have compilers installed to build the extensions. You will need to install the appropriate Visual Studio compilers, VS 2008 for Python 2.7, VS 2010 for 3.4, and VS 2015 for Python 3.5 and 3.6.
+Rules that keep it working:
 
-For Python 2.7, you can install the mingw compiler which will work equivalently to VS 2008:
-
-```bash
-conda install -n gdelt_dev libpython
-```
-
-or use the Microsoft Visual Studio VC++ compiler for Python. Note that you have to check the x64 box to install the x64 extension building capability as this is not installed by default.
-
-For Python 3.4, you can download and install the Windows 7.1 SDK. Read the references below as there may be various gotchas during the installation.
-
-For Python 3.5 and 3.6, you can download and install the Visual Studio 2015 Community Edition.
-
-Here are some references and blogs:
-
-* https://blogs.msdn.microsoft.com/pythonengineering/2016/04/11/unable-to-find-vcvarsall-bat/
-* https://github.com/conda/conda-recipes/wiki/Building-from-Source-on-Windows-32-bit-and-64-bit
-* https://cowboyprogrammer.org/building-python-wheels-for-windows/
-* https://blog.ionelmc.ro/2014/12/21/compiling-python-extensions-on-windows/
-* https://support.enthought.com/hc/en-us/articles/204469260-Building-Python-extensions-with-Canopy
-
-This will create the new environment, and not touch any of your existing environments, **nor any existing Python installation**. It will install all of the basic dependencies of `gdeltPyR`, as well as the development and testing tools. To enter this new environment:
-
-* On Windows
-```bash
-activate gdelt_dev
-```
-
-* On Linux/Mac OS
-```bash
-source activate gdelt_dev
-```
-
-You will then see a confirmation message to indicate you are in the new development environment.
-
-To view your environments:
-
-```bash
-conda info -e
-```
-
-To return to your home root environment in Windows:
-```bash
-deactivate
-```
-To return to your home root environment in OSX / Linux:
-
-```bash
-source deactivate
-```
-
-## Building `gdeltPyR`
-
-See the [full conda docs here](http://conda.pydata.org/docs).
-
-The last step is installing the gdelt development source into this new directory. First, make sure that you cd into the gdeltPyR source directory.  You have two options to build the code:
-
-1.  The best way to develop 'gdeltPyR' is to build the extensions in-place by running:
-
-```bash
-python setup.py build_ext --inplace
-```
-
-If you startup the Python interpreter in the pandas source directory you will call the built C extensions
-
-2.  Another very common option is to do a develop install of pandas:
-
-```bash
-python setup.py develop
-```
-
-This makes a symbolic link that tells the Python interpreter to import pandas from your development directory. Thus, you can always be using the development version on your system without being inside the clone directory.
-
-You should have a fully functional development environment!
-
-## Continuous Integration
-
-`pandas` has a fantastic write up on Continuous Integration (CI).  Because `gdeltPyR` embraces the same CI concepts, please [read `pandas` introduction and explanation of CI if you have issues](https://pandas.pydata.org/pandas-docs/stable/contributing.html#testing-with-continuous-integration). All builds of your branch or Pull Request should pass with `greens` before it can be merged with the master branch.
-
-![CI Greens](data/allgreensci.png)
+* A change to anything `Search` returns must come with a change to `tests/test_search_contract.py`, in the same commit. That file is the promise to existing users.
+* Do not edit `gdelt/data/cameoCodes.json` by hand. Edit `utils/build_cameo.py` (or refresh the sources with `python utils/build_cameo.py --download`) and rerun it.
+* Tests never use pickled DataFrames; they build files from the bundled schema (`tests/conftest.py`), so a pandas upgrade cannot break the fixtures.
 
 ## Committing Your Code
 

@@ -4,12 +4,17 @@
 from __future__ import absolute_import
 
 from gdelt.base import gdelt
+from gdelt.doc import GdeltDoc
+from gdelt.tv import GdeltTV
+from gdelt.quotes import GdeltQuotes
+from gdelt.timeline import topic_timeline
+from gdelt import vision
 
 __name__ = 'gdelt'
 __author__ = 'Linwood Creekmore III'
 __email__ = 'valinvescap@gmail.com'
 __license__ = 'GNU General Public License v3.0'
-__version__ = '0.1.13'
+__version__ = '0.2.0'
 __url__ = 'https://linwoodc3.github.io/gdeltPyR/'
 __description__ = 'Python based framework to retreive Global Database of ' \
                   'Events, Language, and Tone (GDELT)' \

@@ -23,6 +23,15 @@ from dateutil.parser import parse
 # from gdelt.vectorizingFuncs import _vectorizer
 
 
+def _now():
+    """Current time as a naive UTC datetime.
+
+    GDELT names its 15 minute files in UTC, so "the latest file" and "today"
+    must be worked out in UTC, whatever time zone this computer is in.
+    """
+    return datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+
+
 def _parse_date(date_string):
     """Convert a date string to a Python datetime object.
 
@@ -151,8 +160,9 @@ def _gdeltRangeString(element, coverage=None, version=2.0):
 
     element = element.tolist()
 
-    hour = datetime.datetime.now().hour
-    multiplier = (datetime.datetime.now().minute // 15)
+    now = _now()  # one reading, so hour and minute cannot straddle a boundary
+    hour = now.hour
+    multiplier = (now.minute // 15)
     multiple = 15 * multiplier
     conditioner = multiplier + 1
 
@@ -160,7 +170,7 @@ def _gdeltRangeString(element, coverage=None, version=2.0):
     if not isinstance(element, list):
 
 
-        if element.date() == datetime.datetime.now().date():
+        if element.date() == _now().date():
             if coverage and int(version) != 1:
 
                 converted = np.array(
@@ -171,7 +181,7 @@ def _gdeltRangeString(element, coverage=None, version=2.0):
                         ), times[:hour * 4 + conditioner])))
             else:
 
-                converted = (datetime.datetime.now().replace(
+                converted = (_now().replace(
                     minute=multiple, second=0)-datetime.timedelta(minutes=15)).strftime('%Y%m%d%H%M%S')
 
         else:
@@ -186,7 +196,7 @@ def _gdeltRangeString(element, coverage=None, version=2.0):
 
                 converted = element.replace(minute=int(
                     multiple), second=0).strftime('%Y%m%d%H%M%S')
-                if parse(converted)< datetime.datetime.now():
+                if parse(converted)< _now():
                     converted = element.replace(minute=45, second=0,hour=23).strftime('%Y%m%d%H%M%S')
 
 

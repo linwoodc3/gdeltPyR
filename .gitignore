@@ -1,7 +1,9 @@
-.cache/
 .coverage
+.DS_Store
 *.pyc
-tests/__pycache__/*
-/notebook/
-/travis/
-/.travis.yml
+__pycache__/
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/

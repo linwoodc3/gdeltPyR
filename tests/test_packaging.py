@@ -27,6 +27,7 @@ for t in ("cameo", "events", "gkg", "mentions", "vision", "iatv"):
     assert len(gd.schema(t)) > 5, t
 from gdelt import GdeltDoc, GdeltTV
 GdeltDoc(); GdeltTV()
+from gdelt.vision import find_images
 from gdelt.tv import normalize
 assert normalize("Trump's") == "trump s"
 print("wheel ok", gdelt.__version__)

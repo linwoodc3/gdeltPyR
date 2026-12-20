@@ -14,6 +14,7 @@ a retry usually fixes. The worker keeps the two apart so callers can tell a
 gap in GDELT from a gap in their download.
 """
 
+import csv
 import re
 import threading
 import time
@@ -77,9 +78,21 @@ def _session():
     return session
 
 
+# Visual GKG: every field but the last. RawJSON is the full Cloud Vision
+# answer, around 30 MB per file, and everything useful in it is already in
+# the other columns.
+VGKG_KEEP = list(range(11))
+
+
 def _read_frame(content, table):
-    """Parse one zipped GDELT tab-separated file into a DataFrame."""
+    """Parse one zipped (or, for vgkg, gzipped) GDELT tab-separated file into
+    a DataFrame."""
     buffer = BytesIO(content)
+    if table == 'vgkg':
+        return pd.read_csv(buffer, compression='gzip', sep='\t', header=None,
+                           usecols=VGKG_KEEP, quoting=csv.QUOTE_NONE,
+                           on_bad_lines='skip', low_memory=False,
+                           encoding='utf-8', encoding_errors='replace')
     if table == 'events':
         return pd.read_csv(buffer, compression='zip', sep='\t', header=None,
                            on_bad_lines='skip',

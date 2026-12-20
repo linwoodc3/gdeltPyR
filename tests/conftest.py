@@ -6,6 +6,8 @@ can be told to misbehave (404, 503, timeouts, cut-off zips) so the download
 code is tested the way it fails in real life, with no network and no
 pickled sample data to go stale.
 """
+import csv
+import gzip
 import io
 import re
 import threading
@@ -20,6 +22,12 @@ from gdelt.helpers import DATA_DIR
 
 ROWS_PER_FILE = 5
 EVENT_CODES = ['010', '043', '190', '036', '999']  # 999 is not a CAMEO code
+# Visual GKG rows in the layout GDELT publishes (name<FIELD>score<FIELD>id)
+IMAGE_LABELS = ['Flood<FIELD>0.95<FIELD>/m/01<RECORD>Water<FIELD>0.80<FIELD>/m/02',
+                'Person<FIELD>0.99<FIELD>/m/03<RECORD>Flood<FIELD>0.40<FIELD>/m/01',
+                'Building<FIELD>0.90<FIELD>/m/04', '', 'Fire<FIELD>0.85<FIELD>/m/05']
+IMAGE_OCR = ['', 'Welcome to Town\\n<RECORD>Welcome<RECORD>to<RECORD>Town',
+             'RED CROSS relief', '', '']
 
 
 def schema(name):
@@ -36,6 +44,7 @@ def make_frame(table, version, url='', rows=ROWS_PER_FILE, serial=0):
     """A synthetic table with exactly the shape GDELT publishes."""
     name = {('events', 2): 'events2', ('events', 1): 'events1',
             ('mentions', 2): 'mentions', ('gkg', 2): 'gkg2',
+            ('vgkg', 2): 'visualgkg',
             ('gkg', 1): 'gkg1'}[(table, version)]
     cols = schema(name)
     stamp = _stamp(url)
@@ -53,6 +62,13 @@ def make_frame(table, version, url='', rows=ROWS_PER_FILE, serial=0):
         'DATEADDED': [stamp] * rows,
         'DATE': [stamp] * rows,
         'GKGRECORDID': ['%s-%d' % (stamp, i) for i in range(rows)],
+        'DocumentIdentifier': ['https://www.example.com/a/%d' % i
+                               for i in range(rows)],
+        'ImageURL': ['https://img.example.com/%s-%d.jpg' % (stamp, i)
+                     for i in range(rows)],
+        'Labels': IMAGE_LABELS[:rows] + [''] * max(0, rows - len(IMAGE_LABELS)),
+        'OCR': IMAGE_OCR[:rows] + [''] * max(0, rows - len(IMAGE_OCR)),
+        'RawJSON': ['{"responses": []}'] * rows,
     }
     for col, values in fill.items():
         if col in data:
@@ -98,6 +114,11 @@ class FakeGdelt(object):
             return zipped(make_frame('events', version, url, serial=serial))
         if '.mentions.CSV.zip' in url:
             return zipped(make_frame('mentions', 2, url, serial=serial))
+        if '.imagetags.csv.gz' in url:
+            frame = make_frame('vgkg', 2, url, serial=serial)
+            return gzip.compress(frame.to_csv(
+                sep='\t', header=False, index=False,
+                quoting=csv.QUOTE_NONE).encode('utf-8'))
         if '.gkg.csv.zip' in url:
             if '/gkg/' in url:  # GDELT 1.0 GKG files carry a header row
                 return zipped(make_frame('gkg', 1, url, serial=serial),

@@ -153,3 +153,16 @@ def test_doc_api_still_answers_in_the_shape_we_read():
     assert list(df.columns)[:len(ARTICLE_COLUMNS)] == ARTICLE_COLUMNS
     assert 0 < len(df) <= 5
     assert df.seendate.notnull().all()
+
+
+# ---- Visual GKG: image labels and OCR (archive, 2017 to 2022-02-22) --------
+
+def test_vgkg_archive_still_downloads_with_the_expected_columns():
+    from gdelt.vision import explode_labels
+    gd = gdelt.gdelt(version=2)
+    df = gd.Search(['2021 06 01'], table='vgkg')
+    assert list(df.columns) == schema('visualgkg')[:-1]
+    assert len(df) > 500 and gd.failed == []
+    labels = explode_labels(df)
+    assert len(labels) > len(df) and labels.score.between(0, 1).all()
+    assert labels.label.str.len().gt(0).all()

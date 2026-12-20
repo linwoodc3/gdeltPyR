@@ -95,5 +95,8 @@
     channels, per broadcast or per channel per day.
   Added: GdeltDoc, a client for the DOC 2.0 article search API that respects
     GDELT's one-request-every-5-seconds limit.
+  Added: table='vgkg' for the Visual GKG image archive (Cloud Vision labels, logos,
+    faces and OCR text, 2017-01-01 to 2022-02-22; GDELT stopped the feed), and
+    gdelt.vision.find_images / explode_labels to search it by label or OCR text.
   Added: a test suite that runs offline against a fake GDELT server, a packaging
     test, and a weekly canary against the real servers (see README).

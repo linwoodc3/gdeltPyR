@@ -84,6 +84,10 @@ def _urlBuilder(dateString, version, table='events', translation=False):
             caboose = ".gkg.csv.zip"
         else:
             caboose = ".translation.gkg.csv.zip"
+    elif table == "vgkg":
+        # Visual GKG: Cloud Vision labels, logos, faces and OCR for news images
+        base = "https://data.gdeltproject.org/gdeltv2_cloudvision/"
+        caboose = ".imagetags.csv.gz"
     else:  # pragma: no cover
         raise ValueError('You entered an incorrect GDELT table type.'
                          ' Choose between \"events\",\"mentions\",'

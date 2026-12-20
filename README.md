@@ -60,7 +60,25 @@ doc.search('"climate change"', mode='timelinesourcecountry', timespan='2d')     
 doc.search('"climate change"', mode='tonechart', timespan='1d')                                # articles per tone bin
 ```
 
-GDELT limits this API to one request every 5 seconds and is moving its search infrastructure, so it is sometimes slow or refuses requests. `GdeltDoc` waits its turn, retries with a longer pause, and raises `GdeltAPIError` with a plain message if GDELT still says no. For many searches, GDELT recommends its downloadable datasets instead. Modes checked against the live service: `artlist`, `timelinevol`, `timelinesourcecountry`, `tonechart`. `timelinevolraw`, `timelinetone` and `timelinelang` use the same layout but have not been checked live. Image search modes are not supported yet.
+GDELT limits this API to one request every 5 seconds and is moving its search infrastructure, so it is sometimes slow or refuses requests. `GdeltDoc` waits its turn, retries with a longer pause, and raises `GdeltAPIError` with a plain message if GDELT still says no. For many searches, GDELT recommends its downloadable datasets instead. Modes checked against the live service: `artlist`, `timelinevol`, `timelinesourcecountry`, `tonechart`. `timelinevolraw`, `timelinetone` and `timelinelang` use the same layout but have not been checked live. The DOC API's own image modes are not supported: they return nothing today (see Images above).
+
+### Images: labels and the text inside them (archive to February 2022)
+
+GDELT ran the images in news articles through Google Cloud Vision and published the objects and activities it saw (labels with confidence scores) and the text it read in each image (OCR), every 15 minutes. **GDELT stopped updating this feed on 2022-02-22**, and its live image search (the DOC API's image modes) returns nothing today, so this is a historical archive from 2017-01-01 to 2022-02-22, not live image search.
+
+```python
+import gdelt
+from gdelt.vision import find_images, explode_labels
+
+images = gdelt.gdelt(version=2).Search(['2021 06 01'], table='vgkg')     # one image table per 15 minutes
+find_images(images, label='flood', min_score=0.8)                        # images labelled "flood"
+find_images(images, ocr='red cross')                                     # images with that text in them
+explode_labels(images).label.value_counts().head()                       # what the day's images show
+```
+
+* Each file is about 30 MB compressed and holds around 2,000 images. A full day (`coverage=True`) is 96 files, so `Search` warns before a large pull. The huge `RawJSON` column is left out; everything useful in it is in the other columns.
+* A few slices were never published; they are listed in `gd.missing`.
+* Labels and OCR are 100% machine generated and contain errors.
 
 ### When a file is missing or a download fails
 
@@ -240,7 +258,7 @@ pytest                                                 # offline, about 20 secon
 | Download failure tests | `pytest` (same run) | Retries, real gaps vs failures, partial results, proxies on every table. Served by a fake GDELT in `tests/conftest.py` | No |
 | Data guards | `pytest` (same run) | CAMEO table equals GDELT's official files (`utils/cameo_sources/`); schema widths; importing `gdelt` never touches the network | No |
 | Packaging | `pytest -m packaging` | Builds the wheel, installs it away from the source, runs it with the network off | No |
-| Live canary | `pytest -m live` | GDELT's real files still have the columns we expect; a full past day arrives with no missing slice; every CAMEO code in real data has a description; the TV ngram files and DOC API still have the shape we read | Yes |
+| Live canary | `pytest -m live` | GDELT's real files still have the columns we expect; a full past day arrives with no missing slice; every CAMEO code in real data has a description; the TV ngram files, DOC API and image archive still have the shape we read | Yes |
 
 GitHub Actions runs the first four on Linux, macOS and Windows for Python 3.9 to 3.13, plus Python 3.9 with the oldest supported pandas and numpy. The live canary runs weekly and on request, so a change on GDELT's side shows up as a failing check, not a bug report.
 

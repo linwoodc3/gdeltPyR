@@ -19,6 +19,7 @@ from multiprocessing import cpu_count
 # Third party imports
 ##################################
 
+import numpy as np
 import pandas as pd
 
 ##################################
@@ -38,6 +39,10 @@ from gdelt.vectorizingFuncs import _urlBuilder, _geofilter
 ##############################################
 
 codes = _load_codes()
+
+# the Visual GKG feed ran from the start of 2017 to this day
+VGKG_FIRST = datetime.datetime(2017, 1, 1)
+VGKG_LAST = datetime.datetime(2022, 2, 22)
 
 ##############################
 # Core GDELT class
@@ -345,10 +350,10 @@ class gdelt(object):
         """
 
         # check for valid table names; fail early
-        valid = ['events', 'gkg', 'mentions']
+        valid = ['events', 'gkg', 'mentions', 'vgkg']
         if table not in valid:
             raise ValueError('You entered "{}"; this is not a valid table name.'
-                             ' Choose from "events", "mentions", or "gkg".'
+                             ' Choose from "events", "mentions", "gkg", or "vgkg".'
                 .format(table))
         if errors not in ('warn', 'raise'):
             raise ValueError('errors must be "warn" or "raise", not '
@@ -375,11 +380,17 @@ class gdelt(object):
                                   'pyarrow. Run: pip install pyarrow')
 
         ver = int(version)
+        if self.table == 'vgkg':
+            self._check_vgkg_request(ver)
 
         #####################################
         # Column names, from the bundled schema files
         #####################################
-        if ver == 1:
+        if self.table == 'vgkg':
+            # no RawJSON column; see gdelt.parallel.VGKG_KEEP
+            self.vgkg_columns = _load_columns('visualgkg.csv')[:-1]
+            columns = self.vgkg_columns
+        elif ver == 1:
             if self.table == "mentions":
                 raise ValueError('GDELT 1.0 does not have the "mentions"'
                                  ' table. Specify the "events" or "gkg"'
@@ -413,6 +424,12 @@ class gdelt(object):
             self.download_list = _urlBuilder(dates, version=2,
                                              table=self.table,
                                              translation=self.translation)
+
+        n_files = 1 if isinstance(self.download_list, str) \
+            else len(self.download_list)
+        if self.table == 'vgkg' and n_files > 8:
+            warnings.warn('Each vgkg file is about 30 MB compressed; this '
+                          'query downloads {} of them.'.format(n_files))
 
         #########################
         # Download section
@@ -515,6 +532,23 @@ class gdelt(object):
                                   for c in self.final.columns]
 
         return self.final
+
+    def _check_vgkg_request(self, ver):
+        """The Visual GKG (image labels, logos, faces, OCR) is GDELT 2.0 only,
+        untranslated, and was published from 2017-01-01 to 2022-02-22."""
+        if ver != 2:
+            raise ValueError('The "vgkg" image table only exists for GDELT '
+                             '2.0. Use gdelt.gdelt(version=2).')
+        if self.translation:
+            raise ValueError('The "vgkg" image table has no translated '
+                             'version.')
+        days = pd.to_datetime(np.atleast_1d(_dateRanger(self.date)).ravel())
+        if days.min() < VGKG_FIRST or days.max() >= VGKG_LAST + \
+                datetime.timedelta(days=1):
+            raise ValueError(
+                'GDELT published the "vgkg" image table from {} to {}; '
+                'your dates fall outside that. GDELT stopped updating it in '
+                'February 2022.'.format(VGKG_FIRST.date(), VGKG_LAST.date()))
 
     @staticmethod
     def _warn_about_gaps(outcomes):

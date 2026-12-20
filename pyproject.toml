@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gdelt"
-version = "0.2.1"
+version = "0.2.2"
 description = "Python-based framework to access and analyze Global Database of Events, Language, and Tone (GDELT) 1.0 or 2.0 data in a Python Pandas dataframe"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -42,6 +42,9 @@ test = ["pytest>=7", "pytest-cov", "build", "geopandas>=0.14", "shapely>=2.0", "
 [project.urls]
 Homepage = "https://linwoodc3.github.io/gdeltPyR/"
 "Bug Tracker" = "https://github.com/linwoodc3/gdeltPyR/issues"
+Source = "https://github.com/linwoodc3/gdeltPyR"
+Changelog = "https://github.com/linwoodc3/gdeltPyR/blob/master/CHANGES"
+Citing = "https://github.com/linwoodc3/gdeltPyR/blob/master/docs/CITING.md"
 
 [tool.setuptools.packages.find]
 include = ["gdelt*"]

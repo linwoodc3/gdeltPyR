@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use gdeltPyR, please cite it. GDELT data also requires a citation to the GDELT Project (https://www.gdeltproject.org/)."
 title: gdeltPyR
-version: 0.2.1
+version: 0.2.2
 type: software
 authors:
   - family-names: Creekmore

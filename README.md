@@ -12,7 +12,7 @@ Use it to answer questions like these:
 * Which cities and countries did the news mention?
 
 <p align="center">
-  <img src="docs/images/gdelt_week.gif" alt="A week of GDELT events (13 to 19 Dec 2026, UTC), six hours at a time, plotted by location" width="700">
+  <img src="https://raw.githubusercontent.com/linwoodc3/gdeltPyR/master/docs/images/gdelt_week.gif" alt="A week of GDELT events (13 to 19 Dec 2026, UTC), six hours at a time, plotted by location" width="700">
   <br><sub>A week of GDELT events (about 670,000 located events), built with gdeltPyR (<code>utils/make_readme_gif.py</code>). Country borders: Natural Earth (public domain).</sub>
 </p>
 
@@ -39,11 +39,11 @@ Each row is one event a computer found in the news: who did what to whom, and wh
 
 New to Python? Open a notebook and run these three, one for each kind of reader:
 
-* [`examples/first_query.ipynb`](examples/first_query.ipynb): your first query, no extras.
-* [`examples/journalists_tv_and_articles.ipynb`](examples/journalists_tv_and_articles.ipynb): TV mentions and articles.
-* [`examples/researchers_reproducible_pull.ipynb`](examples/researchers_reproducible_pull.ipynb): a pull you can repeat, and a methods checklist.
+* [`examples/first_query.ipynb`](https://github.com/linwoodc3/gdeltPyR/blob/master/examples/first_query.ipynb): your first query, no extras.
+* [`examples/journalists_tv_and_articles.ipynb`](https://github.com/linwoodc3/gdeltPyR/blob/master/examples/journalists_tv_and_articles.ipynb): TV mentions and articles.
+* [`examples/researchers_reproducible_pull.ipynb`](https://github.com/linwoodc3/gdeltPyR/blob/master/examples/researchers_reproducible_pull.ipynb): a pull you can repeat, and a methods checklist.
 
-For short answers to common questions, see [docs/RECIPES.md](docs/RECIPES.md).
+For short answers to common questions, see [docs/RECIPES.md](https://github.com/linwoodc3/gdeltPyR/blob/master/docs/RECIPES.md).
 
 All times are UTC. GDELT names its files in UTC, so "today" means the same thing in every time zone.
 
@@ -79,7 +79,7 @@ The GDELT Project also [featured gdeltPyR on its blog](https://blog.gdeltproject
 
 **What this list is, and is not.** These are examples checked against the papers and the code. It is not a count of everyone who uses the library. A study that uses gdeltPyR does not endorse it, and a download count does not measure people. Only the Singapore and Al-Baha papers cite the package. The others show use in code. Several of the studies used older versions (0.1.10 and 0.1.14), not 0.2.0.
 
-**Did you use gdeltPyR in published work?** [Open an issue](https://github.com/linwoodc3/gdeltPyR/issues) with a link and we will add it. Please [cite gdeltPyR and GDELT](docs/CITING.md) in your own work.
+**Did you use gdeltPyR in published work?** [Open an issue](https://github.com/linwoodc3/gdeltPyR/issues) with a link and we will add it. Please [cite gdeltPyR and GDELT](https://github.com/linwoodc3/gdeltPyR/blob/master/docs/CITING.md) in your own work.
 
 ## Events, mentions and articles
 
@@ -294,7 +294,7 @@ On a laptop, one full day of GDELT 2.0 events took about 2 seconds, and mentions
 
 ## Citing GDELT and gdeltPyR
 
-GDELT requires a citation and a link to https://www.gdeltproject.org/ for any use of its data. See [docs/CITING.md](docs/CITING.md) for APA, MLA, Chicago, Harvard, IEEE and BibTeX examples. It also lists what to report so others can repeat your pull.
+GDELT requires a citation and a link to https://www.gdeltproject.org/ for any use of its data. See [docs/CITING.md](https://github.com/linwoodc3/gdeltPyR/blob/master/docs/CITING.md) for APA, MLA, Chicago, Harvard, IEEE and BibTeX examples. It also lists what to report so others can repeat your pull.
 
 ## About GDELT
 

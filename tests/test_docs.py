@@ -8,9 +8,18 @@ import gdelt
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def test_readme_local_images_exist():
+def test_readme_images_and_links_are_absolute_so_pypi_can_show_them():
+    """PyPI shows the README without the repo around it, so relative paths break."""
     text = (ROOT / 'README.md').read_text(encoding='utf-8')
-    for path in re.findall(r'src="(docs/[^"]+)"', text):
+    relative = re.findall(r'src="(?!https?://)([^"]+)"', text)
+    relative += re.findall(r'\]\((?!https?://|#|mailto:)([^)]+)\)', text)
+    assert relative == []
+
+
+def test_readme_repo_links_point_at_files_that_exist():
+    text = (ROOT / 'README.md').read_text(encoding='utf-8')
+    prefix = r'https://(?:github\.com/linwoodc3/gdeltPyR/blob|raw\.githubusercontent\.com/linwoodc3/gdeltPyR)/master/'
+    for path in re.findall(prefix + r'([^)"#\s]+)', text):
         assert (ROOT / path).is_file(), path
 
 
@@ -41,3 +50,11 @@ def test_the_package_has_no_stray_print_calls():
                  if isinstance(node, ast.Call)
                  and getattr(node.func, 'id', '') == 'print']
         assert not calls, '{} prints on line(s) {}'.format(path.name, calls)
+
+
+def test_markdown_has_no_double_braces_that_break_the_github_pages_build():
+    """Jekyll reads '{{' as the start of a template variable and fails the site build."""
+    root = Path(__file__).resolve().parents[1]
+    bad = [str(p.relative_to(root)) for p in list(root.glob('*.md')) + list((root / 'docs').rglob('*.md'))
+           if '{{' in p.read_text(encoding='utf-8')]
+    assert bad == []

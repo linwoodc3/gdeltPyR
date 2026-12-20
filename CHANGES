@@ -111,3 +111,9 @@
     gdelt.vision.find_images / explode_labels to search it by label or OCR text.
   Added: a test suite that runs offline against a fake GDELT server, a packaging
     test, and a weekly canary against the real servers (see README).
+
+2026-12-21  0.2.2
+  Fixed: the README picture and links did not show on the PyPI page because
+    they were relative paths. They are now full URLs.
+  Fixed: the docs site build failed on the BibTeX block in docs/CITING.md.
+  Added: Source, Changelog and Citing links on the PyPI page.

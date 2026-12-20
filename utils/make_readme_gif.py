@@ -1,9 +1,9 @@
-"""Build docs/images/gdelt_day.gif: one UTC day of GDELT events, hour by hour.
+"""Build docs/images/gdelt_week.gif: a week of GDELT events, six hours a frame.
 
-    python utils/make_readme_gif.py 2026-12-15 [output.gif] [dpi]
+    python utils/make_readme_gif.py 2026-12-13 [output.gif] [dpi] [days]
 
 Needs matplotlib and pillow (not gdeltPyR dependencies). Dots are event
-locations (ActionGeo_Lat/Long); brightness builds up as the day goes on.
+locations (ActionGeo_Lat/Long). Dim dots are events from earlier frames and\nbright dots are the newest six hours, so the map fills in as the week goes on.\nEach day is downloaded in turn and reduced to coordinates and time, so memory\nstays small; a week takes a few minutes.
 Faint country borders come from Natural Earth (public domain), downloaded once
 into ~/.cache/gdeltpyr/. Delete that file to fetch it again.
 """
@@ -52,36 +52,52 @@ def border_lines():
 
 BORDERS = border_lines()
 
-day = sys.argv[1] if len(sys.argv) > 1 else "2026-12-15"
-out = sys.argv[2] if len(sys.argv) > 2 else "docs/images/gdelt_day.gif"
+day = sys.argv[1] if len(sys.argv) > 1 else "2026-12-13"
+out = sys.argv[2] if len(sys.argv) > 2 else "docs/images/gdelt_week.gif"
+DAYS = int(sys.argv[4]) if len(sys.argv) > 4 else 7
+STEP = 6                       # hours per frame
 DPI = int(sys.argv[3]) if len(sys.argv) > 3 else 273     # 273 gives 1920 px wide (HD); 200 gives about 1400
 COLORS = 192
 
-ev = gdelt.gdelt(version=2).Search(day, table="events", coverage=True,
-                                   normcols=True)
-ev = ev.dropna(subset=["actiongeolat", "actiongeolong"])
-ev["dt"] = pd.to_datetime(ev["dateadded"].astype(str), format="%Y%m%d%H%M%S")
-ev["hour"] = ev["dt"].dt.hour
-lat, lon = ev["actiongeolat"].astype(float), ev["actiongeolong"].astype(float)
+gd = gdelt.gdelt(version=2)
+first = pd.Timestamp(day)
+parts = []
+for offset in range(DAYS):
+    d = (first + pd.Timedelta(days=offset)).strftime("%Y %b %d")
+    one = gd.Search(d, table="events", coverage=True, normcols=True)
+    one = one[["actiongeolat", "actiongeolong", "dateadded"]].dropna()
+    one["actiongeolat"] = one["actiongeolat"].astype("float32")
+    one["actiongeolong"] = one["actiongeolong"].astype("float32")
+    one["dt"] = pd.to_datetime(one["dateadded"].astype("int64").astype(str),
+                               format="%Y%m%d%H%M%S")
+    parts.append(one[["actiongeolat", "actiongeolong", "dt"]])
+    print(d, len(one), "located events", flush=True)
+ev = pd.concat(parts, ignore_index=True)
+ev["hours"] = ((ev["dt"] - first).dt.total_seconds() // 3600).astype(int)
+lat, lon = ev["actiongeolat"], ev["actiongeolong"]
+ev = ev  # (hours since the first midnight, used to pick each frame's events)
 
 BG, FG, DOT, NEW = "#0d1117", "#c9d1d9", "#2f81f7", "#f0f6fc"
 LINE, SEA = "#262d36", "#3b4450"      # faint borders, fainter ocean names
 rendered = []
-for h in range(24):
+for end in range(STEP, DAYS * 24 + 1, STEP):
     fig, ax = plt.subplots(figsize=(8.8, 4.8), dpi=DPI, facecolor=BG)
     ax.set_facecolor(BG)
     ax.add_collection(LineCollection(BORDERS, colors=LINE, linewidths=0.5, zorder=1))
     for name, x, y in OCEANS:
         ax.text(x, y, name, color=SEA, fontsize=6.2, ha="center", va="center",
                 style="italic", family="monospace", zorder=2, clip_on=True)
-    past = ev["hour"] < h
-    now = ev["hour"] == h
-    ax.scatter(lon[past], lat[past], s=1.4, c=DOT, alpha=0.35, linewidths=0, zorder=3)
-    ax.scatter(lon[now], lat[now], s=3.4, c=NEW, alpha=0.9, linewidths=0, zorder=4)
+    past = ev["hours"] < end - STEP
+    now = (ev["hours"] >= end - STEP) & (ev["hours"] < end)
+    ax.scatter(lon[past], lat[past], s=1.0, c=DOT, alpha=0.30, linewidths=0, zorder=3)
+    ax.scatter(lon[now], lat[now], s=2.6, c=NEW, alpha=0.85, linewidths=0, zorder=4)
     ax.set_xlim(-180, 180); ax.set_ylim(-60, 80); ax.axis("off")
-    ax.text(-178, 74, f"{day}  {h:02d}:00 UTC", color=FG, fontsize=13,
-            family="monospace", weight="bold")
-    ax.text(-178, 66, f"{int((ev['hour'] <= h).sum()):,} located events so far",
+    stamp = first + pd.Timedelta(hours=end - STEP)
+    window = "{}-{:02d}:00 UTC".format(stamp.strftime("%a %Y-%m-%d  %H:00"),
+                                      (stamp.hour + STEP) % 24)
+    ax.text(-178, 74, window, color=FG,
+            fontsize=13, family="monospace", weight="bold")
+    ax.text(-178, 66, f"{int((ev['hours'] < end).sum()):,} located events so far",
             color=FG, fontsize=9, family="monospace")
     ax.text(178, -58, "gdeltPyR  ·  data: The GDELT Project", color="#6e7681",
             fontsize=8, ha="right", family="monospace")

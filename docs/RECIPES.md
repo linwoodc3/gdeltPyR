@@ -112,7 +112,7 @@ ev = gd.Search('2026 Dec 15', table='events', coverage=False)   # one 15-minute 
 ev.groupby('ActionGeo_CountryCode').size().sort_values(ascending=False).head(10)
 ```
 
-**Plot a day of events on a map.** Run `python utils/make_readme_gif.py 2026-12-15` to build the animation at the top of the README.
+**Plot a week of events on a map.** Run `python utils/make_readme_gif.py 2026-12-13` to build the week-long animation at the top of the README (a few minutes; it downloads a week of events).
 
 **Search archived news images (2017 to Feb 2022).**
 

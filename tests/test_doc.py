@@ -237,3 +237,19 @@ def test_proxies_are_sent_and_must_be_a_dict():
     assert session.calls[0]['proxies'] == proxies
     with pytest.raises(TypeError, match='must be a dictionary'):
         GdeltDoc(proxies='nope')
+
+
+def test_timelinetone_and_timelinelang_shapes_parse():
+    """Shapes captured from the live service on 2026-12-20."""
+    from gdelt.doc import GdeltDoc
+    raw = ('{"query_details": {"title": "x", "date_resolution": "hour"}, '
+           '"timeline": [ { "series": "Average Tone", "data": ['
+           '{ "date": "20261214T170000Z", "value": 0.3487 },'
+           '{ "date": "20261215T030000Z", "value": 2.1855 }]},'
+           '{ "series": "Italian Volume Intensity", "data": ['
+           '{ "date": "20261214T170000Z", "value": 2.8302 }]}]}')
+    frame = GdeltDoc()._timeline(GdeltDoc._load(raw))
+    assert list(frame.columns) == ['date', 'series', 'value']
+    assert len(frame) == 3
+    assert set(frame['series']) == {'Average Tone', 'Italian Volume Intensity'}
+    assert str(frame['date'].dt.tz) == 'UTC'

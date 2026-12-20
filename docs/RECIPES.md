@@ -59,6 +59,15 @@ t.attrs['problems']      # sources that were skipped, and why
 t['articles_hours']      # hours of each day the article service actually returned (max 24)
 ```
 
+**Which cities does the coverage mention?**
+
+```python
+from gdelt.filters import explode_locations, filter_locations
+gkg = gd.Search('2026 Dec 15 12:00:00', table='gkg')
+places = explode_locations(gkg)
+filter_locations(places, types=['world_city', 'us_city']).name.value_counts().head(10)
+```
+
 ## For researchers
 
 **Pull a full day of events and keep a record of what was missing.**
@@ -103,7 +112,7 @@ ev = gd.Search('2026 Dec 15', table='events', coverage=False)   # one 15-minute 
 ev.groupby('ActionGeo_CountryCode').size().sort_values(ascending=False).head(10)
 ```
 
-**Plot a day of events on a map.** Run `python utils/make_readme_gif.py 2026-12-15` to build the animation at the top of the README.
+**Plot a week of events on a map.** Run `python utils/make_readme_gif.py 2026-12-13` to build the week-long animation at the top of the README (a few minutes; it downloads a week of events).
 
 **Search archived news images (2017 to Feb 2022).**
 

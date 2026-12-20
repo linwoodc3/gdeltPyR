@@ -30,3 +30,14 @@ def test_citation_file_matches_package_version():
     cff = (ROOT / 'CITATION.cff').read_text()
     assert f'version: {gdelt.__version__}' in cff
     assert gdelt.__version__ in (ROOT / 'docs' / 'CITING.md').read_text()
+
+
+def test_the_package_has_no_stray_print_calls():
+    """0.1.14 shipped a debugging print('here') that ran on every import."""
+    import ast
+    for path in sorted((ROOT / 'gdelt').glob('*.py')):
+        tree = ast.parse(path.read_text(encoding='utf-8'))
+        calls = [node.lineno for node in ast.walk(tree)
+                 if isinstance(node, ast.Call)
+                 and getattr(node.func, 'id', '') == 'print']
+        assert not calls, '{} prints on line(s) {}'.format(path.name, calls)

@@ -176,3 +176,15 @@ def test_quotation_graph_files_still_have_the_fields_we_read():
     assert list(df.columns) == ['date', 'url', 'domain', 'title', 'lang',
                                 'pre', 'quote', 'post']
     assert df['quote'].str.len().gt(0).all()
+
+
+def test_gkg_location_fields_still_have_the_layouts_we_parse():
+    from gdelt.filters import explode_locations
+    g = gdelt.gdelt(version=2).Search('2026 Dec 15 12:00:00', table='gkg')
+    for column, extra in (('V2Locations', True), ('Locations', False)):
+        places = explode_locations(g, column=column)
+        assert len(places) > 100 and places.attrs['skipped'] == 0, column
+        assert places['type_id'].between(1, 5).all(), column
+        assert places['lat'].dropna().between(-90, 90).all(), column
+        assert places['lat'].notna().mean() > 0.95, column   # a few have none
+        assert places['char_offset'].notna().any() == extra, column

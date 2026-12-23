@@ -1,7 +1,12 @@
 name: Tests
 
 on:
+  # Push runs only on master and release tags; a pull request runs its own copy.
+  # Running on every branch push doubled the macOS jobs for each pull request,
+  # and the extra ones waited for a runner until they were cancelled.
   push:
+    branches: [master]
+    tags: ['*']
   pull_request:
 
 jobs:

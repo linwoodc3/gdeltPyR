@@ -1,0 +1,4 @@
+channel_code,source_name,start,end,source_url,checked_on,description
+IRINN,IRINN,2011-08-02,2015-10-19,https://blog.gdeltproject.org/visual-explorer-new-channel-inventory-json-file-for-programmatic-discovery/,2026-12-23,"IRINN is the Persian-language news channel of Iran's state broadcaster, IRIB."
+IRINN,Iran International,2022-10-27,2023-01-28,https://blog.gdeltproject.org/visual-explorer-new-channel-inventory-json-file-for-programmatic-discovery/,2026-12-23,Iran International is a Persian-language news channel covering Iranian affairs. GDELT archived it under the IRINN code by mistake from 2022-10-27 to 2023-01-28. It is not IRINN.
+IRINN,IRINN,2023-01-29,,https://blog.gdeltproject.org/visual-explorer-new-channel-inventory-json-file-for-programmatic-discovery/,2026-12-23,"IRINN is the Persian-language news channel of Iran's state broadcaster, IRIB."

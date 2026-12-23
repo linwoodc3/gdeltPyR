@@ -10,6 +10,7 @@ from gdelt.quotes import GdeltQuotes
 from gdelt.timeline import topic_timeline
 from gdelt import vision
 from gdelt import filters
+from gdelt import tv_metadata
 
 __name__ = 'gdelt'
 __author__ = 'Linwood Creekmore III'

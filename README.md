@@ -156,6 +156,29 @@ tv.ngrams('2026-12-18', channels=['CNN'], query='strait of', kind='translated')
 * `tv.missing` lists days GDELT does not have. `tv.failed` lists files that failed after retries.
 * Machines wrote all this text, so it can be wrong or incomplete.
 
+### Who is behind a channel code?
+
+`tv_metadata` holds the name, country, language, owner, website and a short description of the 171 codes in GDELT's TV inventory. It also holds how [State Media Monitor](https://statemediamonitor.com) (SMM) classified the organization behind a channel each year from 2022 to 2026. It ships with the package and works offline.
+
+```python
+from gdelt import tv_metadata
+
+tv_metadata.search('taiwan')                       # find a channel
+tv_metadata.channels_on('2026-10-06')              # codes whose archive window covers a day
+tv_metadata.pull('editorial_candidates', assessment_year=2026, classification='SC')
+tv_metadata.channel_info('IRINN')                  # everything about one code
+
+# add language, owner and editorial line to your results, then compare groups
+m = tv.mentions('tariffs', '2026-12-17', channels=['CNN', 'RT', 'FRANCE24'])
+tv_metadata.annotate(m).groupby('editorial_line', dropna=False)[['mentions', 'airtime_seconds']].sum()
+```
+
+* SMM links are **matches on name and country, not verified ownership**. SMM rates organizations, not channels.
+* No SMM link means **not rated**, not independent. CNN, for example, has no rating.
+* Owner, website and language come mostly from a community database and describe the channel today, not when it was archived. `profile_confidence` and `profile_sources` show how each row was matched.
+* GDELT reused at least one code: from 2022-10-27 to 2023-01-28, `IRINN` held Iran International. `annotate` and `channels_on` handle that case. GDELT says there are others, mostly older satellite channels.
+* Cite SMM (CC BY 4.0) if you use its ratings. The citation is in [`gdelt/data/tv/NOTICE.txt`](https://github.com/linwoodc3/gdeltPyR/blob/master/gdelt/data/tv/NOTICE.txt).
+
 ## Articles: search and coverage over time (DOC 2.0 API)
 
 ```python

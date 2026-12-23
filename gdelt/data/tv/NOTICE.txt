@@ -1,0 +1,20 @@
+The tables in this folder come from other people's data. They keep their own terms.
+
+channels.csv (inventory columns), identity_periods.csv
+  The GDELT Project, https://www.gdeltproject.org/. GDELT allows use and
+  redistribution with a citation and a link. Snapshot supplied 2026-12-23.
+
+organizations.csv, smm_candidates.csv, editorial_candidates.csv
+  Dragomir, M. (2026). State Media Monitor Global Dataset 2026 (Version 2026.1)
+  [Data set]. Media and Journalism Research Center (MJRC). Zenodo.
+  https://doi.org/10.5281/zenodo.17219014
+  CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+  organizations.csv is an unchanged copy. The other two are adaptations: they
+  link organizations to GDELT channel codes and list one row per year. The
+  editorial_line column is derived from the categories in the SMM codebook.
+
+channels.csv (language, website, owner, network, categories, launched, closed)
+  iptv-org/database, commit 556343d, https://github.com/iptv-org/database
+  Public domain. Community-maintained, not an official broadcaster source.
+  Values that came from other web pages are listed in evidence.csv.
+  Descriptions are written by gdeltPyR from all of the sources above.

@@ -30,6 +30,11 @@ GdeltDoc(); GdeltTV(); GdeltQuotes()
 from gdelt.vision import find_images
 from gdelt.tv import normalize
 assert normalize("Trump's") == "trump s"
+from gdelt import tv_metadata
+assert len(tv_metadata.pull()) == 171
+assert os.path.exists(os.path.join(tv_metadata.TV_DIR, "NOTICE.txt"))
+for t in tv_metadata.TABLES:
+    assert len(tv_metadata.pull(t)), t
 print("wheel ok", gdelt.__version__)
 '''
 

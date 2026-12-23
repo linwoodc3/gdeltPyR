@@ -11,7 +11,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-latest, windows-latest]
+        # macos-15, not macos-latest: on 2026-12-23 macos-latest jobs waited for a
+        # runner until they were cancelled, while macos-15 starts at once.
+        os: [ubuntu-24.04, macos-15, windows-latest]
         python: ["3.9", "3.10", "3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4

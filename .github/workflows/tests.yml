@@ -20,6 +20,13 @@ jobs:
         # runner until they were cancelled, while macos-15 starts at once.
         os: [ubuntu-24.04, macos-15, windows-latest]
         python: ["3.9", "3.10", "3.11", "3.12", "3.13"]
+        # macOS runs only the oldest and newest Python. Queued macOS jobs are
+        # cancelled after 15 minutes when runners are short, and five at a time
+        # did not all get one. Ubuntu and Windows still test every version.
+        exclude:
+          - {os: macos-15, python: "3.10"}
+          - {os: macos-15, python: "3.11"}
+          - {os: macos-15, python: "3.12"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

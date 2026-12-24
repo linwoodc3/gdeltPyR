@@ -25,6 +25,8 @@ Name the table you used (Events, Mentions, GKG, Visual GKG, TV NGrams, Global Qu
 
 **TV News NGrams.** `GdeltTV` reads GDELT's TV NGram files, which are built from the Internet Archive's TV News Archive. Credit both: *The GDELT Project, TV News NGram Dataset* and *Internet Archive, TV News Archive* (https://archive.org/details/tv).
 
+**TV channel ratings.** The `classification` and `editorial_line` columns from `gdelt.tv_metadata` come from State Media Monitor: Dragomir, M. (2026). *State Media Monitor Global Dataset 2026* (Version 2026.1) [Data set]. Media and Journalism Research Center (MJRC). Zenodo. https://doi.org/10.5281/zenodo.17219014 (CC BY 4.0). Say that the links from channels to organizations are `gdeltPyR` matches, not SMM's.
+
 ## 2. The software
 
 | Style | Example |

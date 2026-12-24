@@ -117,3 +117,10 @@
     they were relative paths. They are now full URLs.
   Fixed: the docs site build failed on the BibTeX block in docs/CITING.md.
   Added: Source, Changelog and Citing links on the PyPI page.
+
+Unreleased
+  Added: gdelt.tv_metadata, an offline catalog of the 171 channel codes in GDELT's
+    TV inventory: name, country, language, owner, website, description, and State
+    Media Monitor ratings of the organization behind the channel, 2022 to 2026. annotate() adds
+    them to GdeltTV results. Links to organizations are matches, not verified
+    ownership.

@@ -1,0 +1,80 @@
+channel_code,entity,attribute,value,source_url,published_date,retrieved_date,identity_source,archive_identity_start,archive_identity_end,note
+CNN,CNN,archive_start,2009-07-02,https://blog.gdeltproject.org/visual-explorer-new-channel-inventory-json-file-for-programmatic-discovery/,2023-05-20,2026-12-23,https://blog.gdeltproject.org/visual-explorer-new-channel-inventory-json-file-for-programmatic-discovery/,,,Exact ID in published JSON example; not a live inventory check.
+CNN,CNN,archive_location,United States,https://blog.gdeltproject.org/visual-explorer-new-channel-inventory-json-file-for-programmatic-discovery/,2023-05-20,2026-12-23,https://blog.gdeltproject.org/visual-explorer-new-channel-inventory-json-file-for-programmatic-discovery/,,,
+RUSSIA24,Russia 24,archive_start,2022-04-26,https://blog.gdeltproject.org/visual-explorer-new-channel-inventory-json-file-for-programmatic-discovery/,2023-05-20,2026-12-23,https://blog.gdeltproject.org/visual-explorer-new-channel-inventory-json-file-for-programmatic-discovery/,,,Exact ID in published command example.
+IRINN,Iran International,language,Persian,https://www.lse.co.uk/news/london-based-tv-critical-of-iran-moving-studios-to-us-after-threats-aq9mzt8jlb83fub.html,2023-02-18,2026-12-23,https://blog.gdeltproject.org/visual-explorer-new-channel-inventory-json-file-for-programmatic-discovery/,2022-10-27,2023-01-28,Broadcaster evidence published after archive interval; not proof of historical effective dates.
+IRINN,Iran International,description,Television news channel covering Iranian affairs and protests,https://www.lse.co.uk/news/london-based-tv-critical-of-iran-moving-studios-to-us-after-threats-aq9mzt8jlb83fub.html,2023-02-18,2026-12-23,https://blog.gdeltproject.org/visual-explorer-new-channel-inventory-json-file-for-programmatic-discovery/,2022-10-27,2023-01-28,Broadcaster evidence published after archive interval; not proof of historical effective dates.
+IRINN,Iran International,website,https://www.iranintl.com/,https://www.iranintl.com/en/202302187629,2023-02-18,2026-12-23,https://blog.gdeltproject.org/visual-explorer-new-channel-inventory-json-file-for-programmatic-discovery/,2022-10-27,2023-01-28,Broadcaster evidence published after archive interval; not proof of historical effective dates.
+IRINN,Iran International,studio_move_reported,London to Washington DC,https://www.lse.co.uk/news/london-based-tv-critical-of-iran-moving-studios-to-us-after-threats-aq9mzt8jlb83fub.html,2023-02-18,2026-12-23,https://blog.gdeltproject.org/visual-explorer-new-channel-inventory-json-file-for-programmatic-discovery/,2022-10-27,2023-01-28,Event after archive interval; do not assign to IRINN broadcasts.
+IRINN,Iran International,studio_reopening_reported,London,https://www.iranintl.com/en/202309250985,2023-09-25,2026-12-23,https://blog.gdeltproject.org/visual-explorer-new-channel-inventory-json-file-for-programmatic-discovery/,2022-10-27,2023-01-28,Event after archive interval; do not assign to IRINN broadcasts.
+ALFAYHAA,Al-Fayhaa TV,owner,Mohammad Al-Tay,https://www.wikipedia.org/wiki/Al-Fayhaa_TV,,2026-12-23,,,,
+ALFAYHAA,Al-Fayhaa TV,language,Arabic,https://www.wikipedia.org/wiki/Al-Fayhaa_TV,,2026-12-23,,,,
+ALFAYHAA,Al-Fayhaa TV,launched,2004-07-25,https://en.wikipedia.org/wiki/Al-Fayhaa_TV,,2026-12-23,,,,
+CCTV9,CCTV-9 News,language,English,https://en.wikipedia.org/wiki/CGTN_(TV_channel),,2026-12-23,,,,"English news channel; the CCTV-9 number passed to a documentary channel on 2011-01-01, inside this archive window"
+CCTVNEWS,CCTV News,language,English,https://en.wikipedia.org/wiki/CGTN_(TV_channel),,2026-12-23,,,,
+CCTVNEWS,CCTV News,renamed,CCTV News from 2010-04-26; CGTN from 2016-12-31,https://wikiwand.com/en/CCTV_News,,2026-12-23,,,,
+CURRENT,Current TV,owner,Al Gore and Joel Hyatt (2005-2013); Al Jazeera Media Network (2013),https://wikiwand.com/en/Current_TV,,2026-12-23,,,,
+CURRENT,Current TV,launched,2005-08-01,https://wikiwand.com/en/Current_TV,,2026-12-23,,,,
+CURRENT,Current TV,closed,2013-08-20,https://wikiwand.com/en/Current_TV,,2026-12-23,,,,Replaced by Al Jazeera America
+KGO,ABC (KGO),owner,ABC Owned Television Stations,https://www.wikipedia.org/wiki/K12DV,,2026-12-23,,,,Page describes KGO-TV
+KGO,ABC (KGO),network,ABC,https://nexttv.com/features/bay-area-stations-are-local-news-innovators,,2026-12-23,,,,
+KGO,ABC (KGO),website,https://abc7news.com/,https://github.com/iptv-org/database,,2026-12-23,,,,"Record KGODT1247News.us, a KGO stream"
+KNTV,NBC (KNTV),owner,NBC Owned Television Stations,https://www.wikipedia.org/wiki/KNTV,,2026-12-23,,,,
+KNTV,NBC (KNTV),network,NBC,https://nexttv.com/features/bay-area-stations-are-local-news-innovators,,2026-12-23,,,,
+KNTV,NBC (KNTV),website,https://www.nbcbayarea.com/,https://www.nbcbayarea.com/about-us/kntv-history-news-weather-investigations/3673628/,,2026-12-23,,,,
+KPIX,CBS (KPIX),owner,CBS News and Stations,https://www.cbsnews.com/sanfrancisco/,,2026-12-23,,,,
+KPIX,CBS (KPIX),network,CBS,https://nexttv.com/features/bay-area-stations-are-local-news-innovators,,2026-12-23,,,,
+KPIX,CBS (KPIX),website,https://www.cbsnews.com/sanfrancisco/,https://www.cbsnews.com/sanfrancisco/,,2026-12-23,,,,
+KPIX,CBS (KPIX),launched,1948-12-22,https://wikipedia.com/wiki/KPIX,,2026-12-23,,,,
+KQED,PBS (KQED),owner,KQED Inc.,https://en.wikipedia.com/wiki/List_of_television_stations_in_the_San_Francisco_Bay_Area,,2026-12-23,,,,
+KQED,PBS (KQED),network,PBS,https://www.kqed.org/about,,2026-12-23,,,,
+KQED,PBS (KQED),website,https://www.kqed.org/,https://www.kqed.org/about,,2026-12-23,,,,
+KRON,MyNetworkTV (KRON),owner,Nexstar Media Group,https://www.kron4.com/news/about-us/,,2026-12-23,,,,
+KRON,MyNetworkTV (KRON),network,The CW (since 2023-09-01); MyNetworkTV before,https://www.kron4.com/news/kron4-new-network-new-newscasts-live-sports/,,2026-12-23,,,,Earlier affiliation per https://nexttv.com/features/bay-area-stations-are-local-news-innovators
+KRON,MyNetworkTV (KRON),website,https://www.kron4.com/,https://www.kron4.com/,,2026-12-23,,,,
+KSTS,Telemundo (KSTS),owner,NBCUniversal Local,https://nexttv.com/features/bay-area-stations-are-local-news-innovators,,2026-12-23,,,,
+KSTS,Telemundo (KSTS),network,Telemundo,https://nexttv.com/features/bay-area-stations-are-local-news-innovators,,2026-12-23,,,,
+KSTS,Telemundo (KSTS),website,https://www.telemundoareadelabahia.com/,https://telemundoareadelabahia.com/,,2026-12-23,,,,Channel 48 site
+KTVU,FOX (KTVU),owner,Fox Television Stations,https://en.wikipedia.com/wiki/KTVU,,2026-12-23,,,,
+KTVU,FOX (KTVU),network,Fox,https://nexttv.com/features/bay-area-stations-are-local-news-innovators,,2026-12-23,,,,
+KTVU,FOX (KTVU),website,https://www.ktvu.com/,https://www.ktvu.com/,,2026-12-23,,,,
+KGO,ABC (KGO),language,English,https://github.com/iptv-org/database,,2026-12-23,,,,"Record KGODT1247News.us, a KGO stream"
+KNTV,NBC (KNTV),language,English,https://www.nbcbayarea.com/about-us/kntv-history-news-weather-investigations/3673628/,,2026-12-23,,,,Language of the station site
+KPIX,CBS (KPIX),language,English,https://www.cbsnews.com/sanfrancisco/,,2026-12-23,,,,Language of the station site
+KQED,PBS (KQED),language,English,https://www.kqed.org/about,,2026-12-23,,,,Language of the station site
+KRON,MyNetworkTV (KRON),language,English,https://www.kron4.com/news/about-us/,,2026-12-23,,,,Language of the station site
+KTVU,FOX (KTVU),language,English,https://www.ktvu.com/about-us,,2026-12-23,,,,Language of the station site
+AZT,TV Azteca,owner,Grupo Salinas,https://en.wikipedia.org/wiki/TV_Azteca,,2026-12-23,,,,
+AZT,TV Azteca,launched,1993-08-02,https://en.wikipedia.org/wiki/TV_Azteca,,2026-12-23,,,,Privatization date; the stations are older
+AZT,TV Azteca,website,https://www.tvazteca.com/,https://en.wikipedia.org/wiki/TV_Azteca,,2026-12-23,,,,
+ERR,ERR,owner,Government of Estonia,https://en.wikipedia.org/wiki/Eesti_Rahvusringhääling,,2026-12-23,,,,
+ERR,ERR,launched,2007-06-01,https://statemediamonitor.com/2024/08/eesti-rahvusringhaaling-err,,2026-12-23,,,,Date the broadcaster was formed
+ERR,ERR,website,https://www.err.ee/,https://bafybeiemxf5abjwjbikoz4mc3a3dla6ual3jsgpdr4cjr3oz3evfyavhwq.ipfs.4everland.io/wiki/Estonian_Public_Broadcasting.html,,2026-12-23,,,,Mirror of the Wikipedia article
+IRAQ,Iraq TV,owner,Iraqi state (until 2003),https://en.wikipedia.org/wiki/Television_in_Iraq,,2026-12-23,,,,Which state channel was recorded is not established
+N1SLV,N1 Slovenia,owner,"Adria News Production d.o.o. (licence applicant, 2026)",https://n1info.rs/english/news/slovenian-regulator-issues-broadcasting-licence-to-n1-slovenia/,,2026-12-23,,,,
+N1SLV,N1 Slovenia,language,Slovenian,https://n1info.si/novice/slovenija/v-sloveniji-zazivel-informativni-spletni-portal-n1/,,2026-12-23,,,,Language of the N1 Slovenia site
+N1SLV,N1 Slovenia,website,https://n1info.si/,https://n1info.hr/english/news/n1-launches-news-website-in-slovenia/,,2026-12-23,,,,
+N1SLV,N1 Slovenia,categories,news,https://n1info.rs/english/news/n1-launches-news-website-in-slovenia/,,2026-12-23,,,,
+N1BOS,N1 Bosnia and Herzegovina,ownership_change_reported,Several United Group media assets transferred to Alpac Capital,https://n1info.rs/english/news/slovenian-regulator-issues-broadcasting-licence-to-n1-slovenia/,,2026-12-23,,,,Article does not list the outlets
+N1HRV,N1 Croatia,ownership_change_reported,Several United Group media assets transferred to Alpac Capital,https://n1info.rs/english/news/slovenian-regulator-issues-broadcasting-licence-to-n1-slovenia/,,2026-12-23,,,,Article does not list the outlets
+N1SRP,N1 Serbia,ownership_change_reported,Several United Group media assets transferred to Alpac Capital,https://n1info.rs/english/news/slovenian-regulator-issues-broadcasting-licence-to-n1-slovenia/,,2026-12-23,,,,Article does not list the outlets
+PHOENIXTV,Phoenix Television,owner,Phoenix Media Investment (Holdings) Limited,https://statemediamonitor.com/?p=276,,2026-12-23,,,,
+PHOENIXTV,Phoenix Television,language,Mandarin;Cantonese,https://statemediamonitor.com/?p=276,,2026-12-23,,,,Languages of the group; the channel is not named
+PHOENIXTV,Phoenix Television,launched,1996-03-31,https://wikiwand.com/en/articles/Ifeng,,2026-12-23,,,,
+RTSDIASPORA,RTS Diaspora,owner,Radiodiffusion Télévision Sénégalaise,https://en.wikipedia.org/wiki/Radiodiffusion_Télévision_Sénégalaise,,2026-12-23,,,,Inferred from the RTS name and country
+RTSDIASPORA,RTS Diaspora,language,French,https://en.wikipedia.org/wiki/Radiodiffusion_Télévision_Sénégalaise,,2026-12-23,,,,Language listed for the broadcaster
+RTSDIASPORA,RTS Diaspora,website,http://www.rts.sn/,https://en.wikipedia.org/wiki/Radiodiffusion_Télévision_Sénégalaise,,2026-12-23,,,,Broadcaster site
+LINKTV,Link TV,closed,2023-11-01,https://en.wikipedia.org/wiki/Link_TV,,2026-12-23,,,,End of satellite broadcasts; the inventory still lists it as open-ended
+SOUTHERNSUDAN,Southern Sudan Television,owner,South Sudan Broadcasting Corporation,https://en.wikipedia.org/wiki/SSBC_TV,,2026-12-23,,,,
+SOUTHERNSUDAN,Southern Sudan Television,language,English;Juba Arabic,https://en.wikipedia.org/wiki/SSBC_TV,,2026-12-23,,,,
+SOUTHERNSUDAN,Southern Sudan Television,renamed,Southern Sudan Television; South Sudan Television after independence; SSBC TV from 2016,https://statemediamonitor.com/2025/06/south-sudan-broadcasting-corporation-ssbc/,,2026-12-23,,,,
+SYRIANNEWS,Syrian News Channel,website,https://alikhbariah.com/,https://wiki.privacytools.io/wiki/Syrian_News_Channel,,2026-12-23,,,,Mirror of the Wikipedia article
+SYRIANTV,Syria TV,smm_relationship,ORTAS legacy asset (Syrian TV),https://statemediamonitor.com/?p=1140,,2026-12-23,,,,
+SYRIATV,Syria TV,owner,Fadaat Media,https://www.newarab.com/news/syria-tv-launches-entertainment-social-focused-second-channel,,2026-12-23,,,,
+TGN,Thai TV Global Network,owner,Royal Thai Army Radio and Television Channel 5,https://en.wikipedia.org/wiki/Thai_Global_Network,,2026-12-23,,,,
+TGN,Thai TV Global Network,smm_relationship,Satellite network under Channel 5,https://www.bangkokpost.com/tech/399407/channel-5-set-to-rebrand-itself-as-a-public-station,,2026-12-23,,,,
+TGN,Thai TV Global Network,launched,1998-01-01,https://en.wikipedia.org/wiki/Thai_Global_Network,,2026-12-23,,,,
+TGN,Thai TV Global Network,closed,2023-01-10,https://en.wikipedia.org/wiki/Thai_Global_Network,,2026-12-23,,,,
+TSR1,TSR 1,owner,RTS Radio Télévision Suisse,https://en.wikipedia.org/wiki/RTS_1_(Swiss_TV_channel),,2026-12-23,,,,
+TSR1,TSR 1,renamed,TSR 1 (1997-2012); RTS Un (2012-2019); RTS 1,https://en.wikipedia.org/wiki/RTS_1_(Swiss_TV_channel),,2026-12-23,,,,
+TSR1,TSR 1,launched,1954-05-01,https://wikipedia.com/wiki/TSR1,,2026-12-23,,,,

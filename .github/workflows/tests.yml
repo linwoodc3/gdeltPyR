@@ -1,9 +1,8 @@
 name: Tests
 
 on:
-  # Push runs only on master and release tags; a pull request runs its own copy.
-  # Running on every branch push doubled the macOS jobs for each pull request,
-  # and the extra ones waited for a runner until they were cancelled.
+  # Push runs only on master and release tags; a pull request runs its own copy,
+  # so each pull request runs the matrix once, not twice.
   push:
     branches: [master]
     tags: ['*']
@@ -16,17 +15,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macos-15-intel: on 2026-12-23 GitHub had no capacity for macOS arm64 runners
-        # (macos-latest, macos-15); those jobs were cancelled after 15 minutes unstarted.
+        # macos-15-intel, not macos-latest or macos-15: on 2026-12-23 GitHub had no
+        # capacity for macOS arm64 runners, and those jobs were cancelled after
+        # 15 minutes without starting. The Intel image got runners at once.
         os: [ubuntu-24.04, macos-15-intel, windows-latest]
         python: ["3.9", "3.10", "3.11", "3.12", "3.13"]
-        # macOS runs only the oldest and newest Python. Queued macOS jobs are
-        # cancelled after 15 minutes when runners are short, and five at a time
-        # did not all get one. Ubuntu and Windows still test every version.
-        exclude:
-          - {os: macos-15-intel, python: "3.10"}
-          - {os: macos-15-intel, python: "3.11"}
-          - {os: macos-15-intel, python: "3.12"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

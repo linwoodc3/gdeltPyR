@@ -1,7 +1,11 @@
 name: Tests
 
 on:
+  # Push runs only on master and release tags; a pull request runs its own copy,
+  # so each pull request runs the matrix once, not twice.
   push:
+    branches: [master]
+    tags: ['*']
   pull_request:
 
 jobs:
@@ -11,7 +15,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-latest, windows-latest]
+        # macos-15-intel, not macos-latest or macos-15: on 2026-12-23 GitHub had no
+        # capacity for macOS arm64 runners, and those jobs were cancelled after
+        # 15 minutes without starting. The Intel image got runners at once.
+        os: [ubuntu-24.04, macos-15-intel, windows-latest]
         python: ["3.9", "3.10", "3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4

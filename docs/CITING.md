@@ -31,12 +31,12 @@ Name the table you used (Events, Mentions, GKG, Visual GKG, TV NGrams, Global Qu
 
 | Style | Example |
 |---|---|
-| **APA 7** | Creekmore, L. (2026). *gdeltPyR* (Version 0.2.2) [Computer software]. https://github.com/linwoodc3/gdeltPyR |
-| **MLA 9** | Creekmore, Linwood. *gdeltPyR*. Version 0.2.2, 2026, github.com/linwoodc3/gdeltPyR. |
-| **Chicago (notes)** | Note: 2. Linwood Creekmore, *gdeltPyR*, version 0.2.2 (2026), https://github.com/linwoodc3/gdeltPyR.<br>Bibliography: Creekmore, Linwood. *gdeltPyR*. Version 0.2.2. 2026. https://github.com/linwoodc3/gdeltPyR. |
-| **Chicago (author-date)** | Creekmore, Linwood. 2026. *gdeltPyR*. Version 0.2.2. https://github.com/linwoodc3/gdeltPyR. |
-| **Harvard** | Creekmore, L. (2026) *gdeltPyR* (Version 0.2.2) [Computer program]. Available at: https://github.com/linwoodc3/gdeltPyR (Accessed: 15 December 2026). |
-| **IEEE** | L. Creekmore, "gdeltPyR," version 0.2.2, 2026. [Online]. Available: https://github.com/linwoodc3/gdeltPyR |
+| **APA 7** | Creekmore, L. (2026). *gdeltPyR* (Version 0.3.0) [Computer software]. https://github.com/linwoodc3/gdeltPyR |
+| **MLA 9** | Creekmore, Linwood. *gdeltPyR*. Version 0.3.0, 2026, github.com/linwoodc3/gdeltPyR. |
+| **Chicago (notes)** | Note: 2. Linwood Creekmore, *gdeltPyR*, version 0.3.0 (2026), https://github.com/linwoodc3/gdeltPyR.<br>Bibliography: Creekmore, Linwood. *gdeltPyR*. Version 0.3.0. 2026. https://github.com/linwoodc3/gdeltPyR. |
+| **Chicago (author-date)** | Creekmore, Linwood. 2026. *gdeltPyR*. Version 0.3.0. https://github.com/linwoodc3/gdeltPyR. |
+| **Harvard** | Creekmore, L. (2026) *gdeltPyR* (Version 0.3.0) [Computer program]. Available at: https://github.com/linwoodc3/gdeltPyR (Accessed: 15 December 2026). |
+| **IEEE** | L. Creekmore, "gdeltPyR," version 0.3.0, 2026. [Online]. Available: https://github.com/linwoodc3/gdeltPyR |
 
 BibTeX:
 
@@ -52,7 +52,7 @@ BibTeX:
 @software{creekmore_gdeltpyr,
   author  = {Creekmore, Linwood},
   title   = {gdeltPyR},
-  version = {0.2.2},
+  version = {0.3.0},
   year    = {2026},
   url     = {https://github.com/linwoodc3/gdeltPyR}
 }
